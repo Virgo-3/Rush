@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131417">
+  <title>Rush — Animation studio</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="studio.js"></script>
+  <script defer src="dialogs.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand" aria-label="Rush">
+      <svg width="36" height="34" viewBox="0 0 38 34" fill="currentColor" aria-hidden="true">
+        <path d="M12 3h16C40 3 39 18 29 21l4 10H22l-5-14h7c4 0 5-6 1-6H9Z"/>
+        <path d="M8 14h8L9 31H1Z"/>
+      </svg>Rush
+    </div>
+    <span class="divider"></span>
+    <button id="projects" title="Manage projects"><i data-icon="folder"></i><span id="project-name"></span><i data-icon="down"></i></button>
+    <span class="spacer"></span>
+    <span id="status" role="status">Opening…</span>
+    <button class="outlined" id="export"><i data-icon="download"></i>Export</button>
+  </header>
+  <div id="workspace">
+    <aside>
+      <div class="row">
+        <h2>Library</h2>
+        <span class="spacer"></span>
+        <button id="add-asset" class="primary"><i data-icon="plus"></i>Add asset</button>
+        <button id="close-library" class="square mobile" aria-label="Close library"><i data-icon="x"></i></button>
+      </div>
+      <div class="row search">
+        <i data-icon="search"></i>
+        <input type="search" id="search" autocomplete="off" placeholder="Search library…" aria-label="Search library">
+        <button class="square" id="filter" title="Filter by class, category or type" aria-label="Filter library"><i data-icon="filter"></i></button>
+      </div>
+      <nav aria-label="Library sections">
+        <button data-kind="" aria-pressed="true">All</button>
+        <button data-kind="object">Objects</button>
+        <button data-kind="configuration" title="Configurations">Configs</button>
+        <button data-kind="environment">Environments</button>
+      </nav>
+      <button id="reset" hidden>Clear filters <i data-icon="x"></i></button>
+      <div id="cards"></div>
+    </aside>
+    <main>
+      <section id="editor" aria-label="Scene editor">
+        <div class="row scene-bar">
+          <button id="library" class="square mobile" aria-label="Open library"><i data-icon="library"></i></button>
+          <button id="scenes" title="Manage scenes">
+            <i data-icon="clapper"></i><span id="number"></span>
+            <span class="slash">/</span><span id="scene-name"></span>
+            <i data-icon="down"></i>
+          </button>
+          <span class="spacer"></span>
+          <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
+          <span class="divider"></span>
+          <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
+        </div>
+        <div id="frame">
+          <div id="stage"></div>
+          <div id="controls" hidden></div>
+        </div>
+        <div id="composer">
+          <div id="chips"></div>
+          <textarea id="direction" rows="2" placeholder="Describe what happens in this scene…" aria-label="Scene direction" spellcheck="true"></textarea>
+          <div class="row">
+            <label for="direction"><i data-icon="pen"></i>Scene direction</label>
+            <span class="spacer"></span>
+            <button class="primary" id="new-scene"><i data-icon="plus"></i>New scene</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Rush requires JavaScript. Please enable it to open the studio.</noscript>
+</body>
+</html>

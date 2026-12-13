@@ -1,0 +1,175 @@
+// The same model runs in the browser and in the dependency-free Node tests.
+"use strict";
+const Rush = (() => {
+  const uid = () => crypto.randomUUID();
+  const kinds = ["object", "configuration", "environment"];
+  const presets = {
+    camper: ["Camper van", "Vehicles", "Vans", "Vintage camper", 33],
+    fire: ["Campfire", "Nature", "Fire", "Campfire", 13],
+    sunset: ["Sunset lake", "Landscape", "Lakes", "Alpine sunset"],
+    tent: ["Canvas tent", "Equipment", "Shelter", "A-frame tent", 27],
+    night: ["Blue hour", "Landscape", "Lakes", "Alpine twilight"],
+    guitar: ["Acoustic guitar", "Instruments", "Strings", "Acoustic guitar", 12],
+    pack: ["Trail pack", "Equipment", "Bags", "Backpack", 10],
+  };
+  const scene = (name, layers = []) => ({ id: uid(), name, layers, direction: "" });
+  function project(name, first = scene("Scene 01")) {
+    return { id: uid(), name, scenes: [first], current: first.id };
+  }
+  function layer(asset, x = 50, y = 50, width = presets[asset.art]?.[4] ?? 30) {
+    return { id: uid(), assetId: asset.id, x, y, width };
+  }
+  const copyLayers = layers => layers.map(l => ({ ...l, id: uid() }));
+  function demo() {
+    const assets = Object.entries(presets).map(([art, [name, klass, category, type, width]]) => ({
+      id: uid(), art, name, klass, category, type, notes: "", files: [],
+      kind: width ? "object" : "environment",
+    }));
+    const [van, fire, lake, tent, night, , pack] = assets;
+    const camp = [layer(tent, 42, 76), layer(fire, 64, 80), layer(pack, 27, 81)];
+    assets.splice(6, 0, {
+      id: uid(), name: "Base camp", kind: "configuration", klass: "Outdoors",
+      category: "Camping", type: "Campsite", notes: "", files: [], layers: camp,
+    });
+    const first = scene("Golden hour", [layer(lake), layer(van, 34, 73), layer(fire, 65, 80)]);
+    first.direction = "The camera drifts past the camper van as the fire crackles and the sun slips behind the mountains.";
+    const p = project("The Long Way Home", first);
+    p.scenes.push(scene("After dark", [layer(night), ...copyLayers(camp)]));
+    return { assets, projects: [p], current: p.id, revision: 0 };
+  }
+
+  function addAsset(assets, layers, asset) {
+    const additions = asset.kind === "configuration" ? copyLayers(asset.layers) : [layer(asset)];
+    const backgrounds = new Set(assets.filter(a => a.kind === "environment").map(a => a.id));
+    const result = [...layers];
+    for (const entry of additions) {
+      if (backgrounds.has(entry.assetId)) {
+        if (backgrounds.has(result[0]?.assetId)) result.shift();
+        result.unshift(entry);
+      } else {
+        result.push(entry);
+      }
+    }
+    return result;
+  }
+
+  function uses(state, assetId) {
+    return [...state.assets.filter(a => a.kind === "configuration"),
+            ...state.projects.flatMap(p => p.scenes)]
+      .filter(s => s.layers.some(l => l.assetId === assetId));
+  }
+
+  function projectOnly(state) {
+    const p = state.projects.find(p => p.id === state.current);
+    const used = new Set(p.scenes.flatMap(s => s.layers.map(l => l.assetId)));
+    return { ...state, projects: [p], assets: state.assets.filter(a => used.has(a.id)) };
+  }
+
+  const mediaTypes = /^(image\/(png|jpeg|webp|gif|avif|bmp)|video\/(mp4|webm|ogg|quicktime)|audio\/(mpeg|mp3|mp4|wav|wave|x-wav|ogg|webm|aac|flac|x-m4a))$/;
+  function validate(state) {
+    const check = ok => { if (!ok) throw Error("Invalid Rush workspace or missing media information."); };
+    const string = s => typeof s === "string";
+    const named = s => string(s) && s.trim().length > 0;
+    const ids = list => {
+      check(Array.isArray(list) && list.every(item => named(item.id)));
+      const set = new Set(list.map(item => item.id));
+      check(set.size === list.length);
+      return set;
+    };
+    check(ids(state.projects).has(state.current));
+    ids(state.assets);
+    const byId = new Map(state.assets.map(a => [a.id, a]));
+    const files = state.assets.flatMap(a => a.files);
+    ids(files);
+    for (const f of files) {
+      check(named(f.name) && string(f.type) && mediaTypes.test(f.type) &&
+        Number.isSafeInteger(f.size) && f.size > 0);
+    }
+    function validateLayers(layers) {
+      ids(layers);
+      layers.forEach((l, i) => {
+        const kind = byId.get(l.assetId)?.kind;
+        check(kind === "object" || (kind === "environment" && i === 0));
+        check([l.x, l.y, l.width].every(n => Number.isFinite(n) && n >= 0 && n <= 100) && l.width >= 1);
+      });
+    }
+    for (const a of state.assets) {
+      check(kinds.includes(a.kind) && named(a.name) && Array.isArray(a.files));
+      check([a.klass, a.category, a.type, a.notes].every(string));
+      check(!a.art || (typeof a.art === "string" && Object.hasOwn(presets, a.art)));
+      if (a.kind === "configuration") {
+        validateLayers(a.layers);
+        check(a.layers.length > 0 && !a.files.length && !a.art);
+      }
+    }
+    for (const p of state.projects) {
+      check(named(p.name) && ids(p.scenes).has(p.current));
+      for (const s of p.scenes) {
+        check(named(s.name) && string(s.direction));
+        validateLayers(s.layers);
+      }
+    }
+    return state;
+  }
+
+  // Blobs follow a length-prefixed UTF-8 manifest. No base64 expansion of videos.
+  const signature = "RUSH/1\n";
+  async function archive(state, readFile) {
+    validate(state);
+    const header = new TextEncoder().encode(JSON.stringify(state));
+    const size = new DataView(new ArrayBuffer(4));
+    size.setUint32(0, header.length);
+    const parts = [signature, size, header];
+    for (const f of state.assets.flatMap(a => a.files)) {
+      const blob = await readFile(f.id);
+      if (blob?.size !== f.size) throw Error("Media unavailable: " + f.name);
+      parts.push(blob);
+    }
+    return new Blob(parts, { type: "application/octet-stream" });
+  }
+
+  async function unpack(blob) {
+    const start = signature.length + 4;
+    if (await blob.slice(0, signature.length).text() !== signature || blob.size < start)
+      throw Error("Choose a .rush backup created by Rush.");
+    const size = new DataView(await blob.slice(signature.length, start).arrayBuffer()).getUint32(0);
+    let offset = start + size;
+    if (size > 64 * 1024 * 1024 || offset > blob.size) throw Error("Invalid backup header.");
+    const data = validate(JSON.parse(await blob.slice(start, offset).text()));
+    // Always import a copy. Never overwrite existing IDs, even on a second import.
+    const ids = new Map(data.assets.map(a => [a.id, uid()]));
+    const files = new Map();
+    function remap(layers) {
+      for (const l of layers) {
+        l.id = uid();
+        l.assetId = ids.get(l.assetId);
+      }
+    }
+    for (const a of data.assets) {
+      a.id = ids.get(a.id);
+      if (a.kind === "configuration") remap(a.layers);
+      for (const f of a.files) {
+        f.id = uid();
+        files.set(f.id, blob.slice(offset, offset + f.size, f.type));
+        offset += f.size;
+      }
+    }
+    if (offset !== blob.size) throw Error("Damaged or incomplete media in backup.");
+    for (const p of data.projects) {
+      const active = p.id === data.current;
+      p.id = uid();
+      if (active) data.current = p.id;
+      for (const s of p.scenes) {
+        const current = p.current === s.id;
+        s.id = uid();
+        if (current) p.current = s.id;
+        remap(s.layers);
+      }
+    }
+    return { data, files };
+  }
+
+  return { uid, kinds, scene, project, demo, addAsset, copyLayers, uses, projectOnly,
+    mediaTypes, validate, archive, unpack };
+})();
+if (typeof module !== "undefined") module.exports = Rush;
