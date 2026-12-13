@@ -169,6 +169,7 @@ h2, #scene-name, .empty strong {
   transform: skew(-7deg);
   transform-origin: left center;
 }
+aside h2, #scene-name { transform: skewX(-9deg); }
 header, #workspace { width: var(--page); margin-inline: auto; }
 header {
   position: relative;
