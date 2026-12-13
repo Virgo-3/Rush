@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#131417">
+  <meta name="theme-color" content="#c5d5eb">
   <title>Rush — Animation studio</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="model.js"></script>
@@ -13,18 +13,35 @@
   <script defer src="dialogs.js"></script>
 </head>
 <body>
+  <svg class="atmosphere" aria-hidden="true" width="100%" height="100%">
+    <defs>
+      <pattern id="mosaic" width="574" height="359" patternUnits="userSpaceOnUse">
+        <g fill="#fff">
+          <path opacity=".17" d="M0 0h38v38H0z M76 38h38v38H76z M418 266h38v38h-38z M380 304h38v38h-38z"/>
+          <path opacity=".28" d="M38 38h38v38H38z M456 266h19v19h-19z M361 285h19v19h-19z"/>
+          <path opacity=".55" d="M114 76h9v9h-9z M475 257h9v9h-9z M204 234h6v6h-6z"/>
+          <path opacity=".85" d="M326 93h4v4h-4z M24 304h3v3h-3z M507 187h3v3h-3z"/>
+        </g>
+        <path opacity=".16" fill="none" stroke="#fff" d="M114 38h38v38h-38z M418 228h38v38h-38z"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#mosaic)"/>
+  </svg>
   <header>
-    <div class="brand" aria-label="Rush">
-      <svg width="36" height="34" viewBox="0 0 38 34" fill="currentColor" aria-hidden="true">
-        <path d="M12 3h16C40 3 39 18 29 21l4 10H22l-5-14h7c4 0 5-6 1-6H9Z"/>
-        <path d="M8 14h8L9 31H1Z"/>
-      </svg>Rush
-    </div>
+    <svg class="brand" viewBox="0 0 154 36" fill="currentColor" role="img" aria-label="Rush">
+      <g transform="translate(10 1) skewX(-15)">
+        <path d="M0 0h27l6 6v11l-6 5 8 12H22l-8-14v-5h8V9H0zM0 13h10v21H0z"/>
+        <path d="M37 0h11v24h12V0h11v27l-7 7H44l-7-7z"/>
+        <path d="M82 0h26v9H85v4h17l6 6v9l-6 6H75v-9h23v-4H81l-6-6V6z"/>
+        <path d="M112 0h11v12h11V0h10v34h-10V22h-11v12h-11z"/>
+        <path fill="#ff751c" d="M0 0h15v9H0z"/>
+      </g>
+    </svg>
     <span class="divider"></span>
     <button id="projects" title="Manage projects"><i data-icon="folder"></i><span id="project-name"></span><i data-icon="down"></i></button>
     <span class="spacer"></span>
     <span id="status" role="status">Opening…</span>
-    <button class="outlined" id="export"><i data-icon="download"></i>Export</button>
+    <button class="outlined" id="export" aria-label="Export"><i data-icon="download"></i><span>Export</span></button>
   </header>
   <div id="workspace">
     <aside>
@@ -53,13 +70,12 @@
         <div class="row scene-bar">
           <button id="library" class="square mobile" aria-label="Open library"><i data-icon="library"></i></button>
           <button id="scenes" title="Manage scenes">
-            <i data-icon="clapper"></i><span id="number"></span>
-            <span class="slash">/</span><span id="scene-name"></span>
+            <span id="number"></span>
+            <span id="scene-name"></span>
             <i data-icon="down"></i>
           </button>
           <span class="spacer"></span>
           <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
-          <span class="divider"></span>
           <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
         </div>
         <div id="frame">
@@ -67,13 +83,12 @@
           <div id="controls" hidden></div>
         </div>
         <div id="composer">
-          <div id="chips"></div>
-          <textarea id="direction" rows="2" placeholder="Describe what happens in this scene…" aria-label="Scene direction" spellcheck="true"></textarea>
           <div class="row">
-            <label for="direction"><i data-icon="pen"></i>Scene direction</label>
-            <span class="spacer"></span>
-            <button class="primary" id="new-scene"><i data-icon="plus"></i>New scene</button>
+            <label for="direction">Scene direction</label>
+            <div id="chips"></div>
           </div>
+          <textarea id="direction" rows="2" placeholder="Describe what happens in this scene…" aria-label="Scene direction" spellcheck="true"></textarea>
+          <button class="primary" id="new-scene" aria-label="New scene"><i data-icon="plus"></i>New scene</button>
         </div>
       </section>
     </main>

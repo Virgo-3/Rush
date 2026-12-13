@@ -140,13 +140,12 @@ function library() {
     const used = scene().layers.some(l => l.assetId === a.id);
     const caption = a.type || kindNames[a.kind];
     return `<article data-id="${a.id}">
-      <button class="card" title="Add ${esc(a.name)} to scene" aria-label="Add ${esc(a.name)} to scene">
+      <button class="card" title="${esc(caption)} · Add ${esc(a.name)} to scene" aria-label="Add ${esc(a.name)} to scene">
         <span class="thumb ${a.kind} ${a.art || ""} ${used?"used":""}">
           ${thumb(a)}
           ${used?`<span class="check">${icon("check")}</span>`:""}
         </span>
-        <strong>${esc(a.name)}</strong>
-        <small>${icon(kindIcons[a.kind])}${esc(caption)}</small>
+        <span class="asset-name">${icon(kindIcons[a.kind])}<strong class="${a.name.length > 11 ? "long" : ""}">${esc(a.name)}</strong></span>
       </button>
       ${tool("details","more","Edit "+a.name)}
     </article>`;
@@ -164,7 +163,7 @@ function render() {
   $("#project-name").textContent = p.name;
   $("#scene-name").textContent = s.name;
   $("#number").textContent = "Scene " + String(p.scenes.indexOf(s)+1).padStart(2,"0");
-  $(".slash").hidden = $("#scene-name").hidden = s.name === $("#number").textContent;
+  $("#scene-name").hidden = s.name === $("#number").textContent;
   $("#direction").value = s.direction;
   $("#config").disabled = !s.layers.length;
   $("#stage").innerHTML = layersHTML(s.layers,true) || `<div class="empty">${icon("clapper")}<strong>Start your scene</strong><span>Choose an asset from the library or write a direction below.</span></div>`;
