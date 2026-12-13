@@ -3,8 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#c5d5eb">
+  <meta name="theme-color" content="#e9eef5">
   <title>Rush — Animation studio</title>
+  <script>
+    // Apply the local preference before the first paint, even in the portable build.
+    try {
+      if (localStorage.getItem("rush.appearance") === "graphite") {
+        document.documentElement.dataset.appearance = "graphite";
+      }
+    } catch { /* Private browsing can disable local storage. */ }
+  </script>
   <link rel="stylesheet" href="style.css">
   <script defer src="model.js"></script>
   <script defer src="storage.js"></script>
@@ -13,6 +21,7 @@
   <script defer src="dialogs.js"></script>
 </head>
 <body>
+  <div id="ambient" aria-hidden="true"></div>
   <svg class="atmosphere" aria-hidden="true" width="100%" height="100%">
     <defs>
       <pattern id="mosaic" width="574" height="359" patternUnits="userSpaceOnUse">
@@ -34,13 +43,14 @@
         <path d="M37 0h11v24h12V0h11v27l-7 7H44l-7-7z"/>
         <path d="M82 0h26v9H85v4h17l6 6v9l-6 6H75v-9h23v-4H81l-6-6V6z"/>
         <path d="M112 0h11v12h11V0h10v34h-10V22h-11v12h-11z"/>
-        <path fill="#ff751c" d="M0 0h15v9H0z"/>
+        <path class="mark" d="M0 0h15v9H0z"/>
       </g>
     </svg>
     <span class="divider"></span>
     <button id="projects" title="Manage projects"><i data-icon="folder"></i><span id="project-name"></span><i data-icon="down"></i></button>
     <span class="spacer"></span>
     <span id="status" role="status">Opening…</span>
+    <button id="appearance" class="square" aria-label="Switch to graphite"></button>
     <button class="outlined" id="export" aria-label="Export"><i data-icon="download"></i><span>Export</span></button>
   </header>
   <div id="workspace">
@@ -48,7 +58,7 @@
       <div class="row">
         <h2>Library</h2>
         <span class="spacer"></span>
-        <button id="add-asset" class="primary"><i data-icon="plus"></i>Add asset</button>
+        <button id="add-asset" class="outlined"><i data-icon="plus"></i>Add asset</button>
         <button id="close-library" class="square mobile" aria-label="Close library"><i data-icon="x"></i></button>
       </div>
       <div class="row search">
@@ -75,20 +85,22 @@
             <i data-icon="down"></i>
           </button>
           <span class="spacer"></span>
-          <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
-          <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
+          <div class="scene-tools">
+            <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
+            <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
+          </div>
         </div>
         <div id="frame">
           <div id="stage"></div>
           <div id="controls" hidden></div>
         </div>
         <div id="composer">
-          <div class="row">
-            <label for="direction">Scene direction</label>
-            <div id="chips"></div>
-          </div>
+          <label for="direction"><i data-icon="pen"></i>Scene direction</label>
           <textarea id="direction" rows="2" placeholder="Describe what happens in this scene…" aria-label="Scene direction" spellcheck="true"></textarea>
-          <button class="primary" id="new-scene" aria-label="New scene"><i data-icon="plus"></i>New scene</button>
+          <div class="row">
+            <div id="chips"></div>
+            <button class="primary" id="new-scene" aria-label="New scene"><i data-icon="plus"></i>New scene</button>
+          </div>
         </div>
       </section>
     </main>

@@ -42,6 +42,23 @@ function confirmRemoval(name, note, remove) {
   show("Delete “"+name+"”?",`<p>${esc(note)} This cannot be undone.</p>`,"Delete", remove);
   $("dialog .primary").className = "danger";
 }
+// Only materialize the scene thumbnails currently visible in a long list.
+let previews;
+dialog.addEventListener("close", () => previews?.disconnect());
+function showPreviews(list, scenes) {
+  previews?.disconnect();
+  previews = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      const item = list[Number(target.closest("[data-index]").dataset.index)];
+      const shot = scenes ? item : item.scenes.find(s => s.id === item.current);
+      target.innerHTML = layersHTML(shot.layers,false) || icon("clapper");
+      loadMedia(target);
+      previews.unobserve(target);
+    }
+  },{root:dialog});
+  dialog.querySelectorAll(".shot").forEach(node => previews.observe(node));
+}
 function manage(scenes) {
   const container = scenes ? project() : state;
   const list = scenes ? container.scenes : container.projects;
@@ -50,7 +67,9 @@ function manage(scenes) {
     <div class="entries">${list.map((item,i)=>`
       <div class="row ${item.id===container.current?"current":""}" data-index="${i}">
         <button type="button" data-action="open">
-          ${scenes?String(i+1).padStart(2,"0"):icon("folder")}<span>${esc(item.name)}</span>
+          <span class="shot" aria-hidden="true"></span>
+          <span class="entry-name"><small>${scenes ? "Scene "+String(i+1).padStart(2,"0") :
+            item.scenes.length + (item.scenes.length === 1 ? " scene" : " scenes")}</small>${esc(item.name)}</span>
         </button>
         ${scenes && i>0 ? tool("up","front","Move earlier"):""}
         ${scenes && i<list.length-1 ? tool("down","back","Move later"):""}
@@ -62,6 +81,7 @@ function manage(scenes) {
       <span class="spacer"></span>
       <button type="button" class="primary" id="create">${icon("plus")}New ${type}</button>
     </div>`);
+  showPreviews(list,scenes);
   $("#create").onclick = () => create(scenes);
   if (!scenes) $("#import").onclick = importBackup;
   $(".entries").onclick = e => {
@@ -273,6 +293,7 @@ function expand() {
   select();
 }
 async function boot() {
+  bindAppearance();
   document.querySelectorAll("[data-icon]").forEach(el=>el.outerHTML=icon(el.dataset.icon));
   try {
     const stored = await StorageDB.open();

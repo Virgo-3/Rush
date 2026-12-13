@@ -1,6 +1,8 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 const paths = {
+  moon: "M20.7 13.8A9 9 0 0 1 10.2 3.3a9 9 0 1 0 10.5 10.5Z",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5",
   plus: "M5 12h14M12 5v14", x: "M6 6l12 12M6 18 18 6",
   arrow: "M5 12h14m-7-7 7 7-7 7", down: "m6 9 6 6 6-6",
   check: "M4 12l5 5L20 6", done: "M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9M8 12l3 3 5-6",
@@ -42,6 +44,26 @@ const scene = () => project().scenes.find(s => s.id === project().current);
 const assetById = id => state.assets.find(a => a.id === id);
 const assetFor = layer => assetById(layer.assetId);
 const selected = () => scene().layers.find(l => l.id === activeLayer);
+
+function bindAppearance() {
+  const root = document.documentElement;
+  const button = $("#appearance");
+  function sync() {
+    const dark = root.dataset.appearance === "graphite";
+    button.innerHTML = icon(dark ? "sun" : "moon");
+    button.title = dark ? "Switch to pearl" : "Switch to graphite";
+    button.setAttribute("aria-label",button.title);
+    $('meta[name="theme-color"]').content = dark ? "#141820" : "#e9eef5";
+  }
+  button.onclick = () => {
+    const appearance = root.dataset.appearance === "graphite" ? "pearl" : "graphite";
+    root.dataset.appearance = appearance;
+    sync();
+    try { localStorage.setItem("rush.appearance",appearance); }
+    catch { /* Appearance still works for this session. */ }
+  };
+  sync();
+}
 
 function notify(message) {
   clearTimeout(timer);
@@ -157,6 +179,17 @@ function resetFilters() {
   filters = {};
   $("#search").value = "";
 }
+// The editor surround echoes the environment without changing the image or exports.
+function lightWorkspace() {
+  const image = $("#stage .environment img");
+  const ambient = $("#ambient");
+  const source = node => node?.dataset.media || node?.getAttribute("src");
+  if (source(ambient.firstElementChild) === source(image)) return;
+  ambient.replaceChildren();
+  if (!image) return;
+  ambient.append(image.cloneNode());
+  loadMedia(ambient);
+}
 function render() {
   const p = project(), s = scene();
   document.title = p.name + " — Rush";
@@ -174,6 +207,7 @@ function render() {
         <span class="chip-art ${a.art || ""}">${visual(a)}</span><span>${esc(a.name)}</span>
       </button>${tool("remove","x","Remove "+a.name)}</div>`;
   }).join("");
+  lightWorkspace();
   loadMedia($("#stage"));
   loadMedia($("#chips"));
   library();
