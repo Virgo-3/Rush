@@ -1,6 +1,7 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 const paths = {
+  spark: "M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1v8m-4-4h8",
   moon: "M20.7 13.8A9 9 0 0 1 10.2 3.3a9 9 0 1 0 10.5 10.5Z",
   sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5",
   plus: "M5 12h14M12 5v14", x: "M6 6l12 12M6 18 18 6",
@@ -81,6 +82,7 @@ function status() {
     pending ? "Saving…" : `${icon("done")} Saved locally`;
 }
 function persist(additions = new Map(), deletions = []) {
+  clearDirectionUndo();
   for (const [id, file] of additions) unsaved.set(id, file);
   for (const id of deletions) unsaved.delete(id);
   state.revision++;

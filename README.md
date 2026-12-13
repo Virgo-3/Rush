@@ -1,14 +1,32 @@
 # Rush
 
-A local animation workspace with a shared media library, a 16:9 layout editor and a plain-language direction box. Phase 1 saves your scene directions as text. AI interpretation, playback of an assembled sequence and video generation are future work.
+Rush is a personal animation workspace. In Phase 2, describe a layout in plain language and a local AI proposes changes to the scene using your library. Each layer stays editable. This release builds still compositions. Motion, generated media and sequence playback are future work.
 
 ## Open the studio
 
-Download the branch as a ZIP, extract it and open **index.html** in a current desktop version of Edge or Chrome. Keep the files together. No account, installer, build step, API key or internet connection is needed.
+**Local AI on 64-bit Windows** — Download this branch as a ZIP, extract it and double-click **Start-Rush.cmd**. It opens [Rush on this computer](http://127.0.0.1:49327/). Leave the launcher window open. The first run downloads about 1.15 GB if the files are missing. You can then work offline without an API key or account. Press Ctrl+C in that window to stop the server.
+
+**Basic commands** — Open **index.html** or the single-file **Rush.html** in a current desktop Edge or Chrome browser. This mode uses name and keyword matching. It also takes over if the AI service is unavailable. Check the label beside **Scene direction** or in the preview to see which interpreter is active.
+
+**Moving from the original HTML file** — The local AI address has its own browser storage. In your previous copy, select **Export → Workspace backup**. In the AI studio, click the project name, choose **Import** and select the saved `.rush` file. Import it once to avoid duplicate projects.
 
 The first launch opens **The Long Way Home**, a two-scene example with original vector artwork. To start fresh, click the project name and select **New project**. The library is shared across projects.
 
 Use the moon or sun beside **Export** to switch between Pearl and Graphite. Rush remembers that preference in this browser when local storage is available. The color around the canvas follows the background image. Both the theme and the surrounding color stay out of your exports.
+
+## Direct a scene
+
+In the first demo scene, click **Preview** or press **Ctrl+Enter** to try the prefilled direction.
+
+> Switch to Blue hour, move the van to the left, center the campfire and add a tent on the right.
+
+Inspect the proposed frame and change list. **Apply** edits the current layout. Check **Apply as a new scene** to insert a new shot after it. **Cancel** leaves the layout alone. **Undo** reverses the last application until the next saved edit, scene change or reload. As before, typing saves the direction text immediately.
+
+- Use a name or type for each change. Join short edits with commas or “and”. For instance, try “Make the van smaller and bring it to the front.”
+- Place or move objects, replace the background, apply a configuration, duplicate or remove objects, change stacking order, or resize in 25% steps. Place reuses an existing instance. Use “duplicate” for another copy. For fine adjustments, select a layer on the canvas.
+- The local model can misinterpret a request. Review the preview, particularly if several assets share a name or type. A preview supports up to 12 edits and 1,000 characters. For large libraries Rush prioritizes matching and visible assets, with at most 32 candidates in each request.
+
+The launcher runs the CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13170) with [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF). It checks SHA-256 hashes of downloads, stores them in `.rush-ai`, and listens on this computer’s loopback interface. The model receives direction text, asset names, classifications and scene membership. Media files, notes and other projects stay out of the prompt. Other local programs can reach this server while it is running.
 
 ## Make a scene
 
@@ -34,6 +52,6 @@ To restore a `.rush` file, click the project name and select **Import**. Each im
 
 ## Development
 
-All runtime files are plain HTML, CSS and JavaScript. The model and backup format live in `model.js`, IndexedDB transactions in `storage.js`, original artwork in `art.js`, and browser interactions in `studio.js` and `dialogs.js`.
+The browser app uses plain HTML, CSS and JavaScript. The workspace and backup format live in `model.js`, IndexedDB transactions in `storage.js`, original artwork in `art.js`, and browser interactions in `studio.js` and `dialogs.js`. The direction planner and checks live in `director.js`. Model access, preview and undo live in `direction-ui.js`.
 
-With Node.js 22 or later, run `node --test` to test the model and backup format. Run `node portable.js` to build **Rush.html**, a single-file edition that can be opened directly. Both commands use only Node built-ins.
+With Node.js 22 or later, run `node --test` to test planning, workspace editing and backups. For the live model test, start `Start-Rush.cmd --no-browser`, set `$env:RUSH_LIVE_TEST = "1"` in a separate PowerShell window and run the tests there. Run `node portable.js` to build **Rush.html**. Reopen the launcher to refresh its copy of the web files after editing.

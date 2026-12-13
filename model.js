@@ -32,7 +32,7 @@ const Rush = (() => {
       category: "Camping", type: "Campsite", notes: "", files: [], layers: camp,
     });
     const first = scene("Golden hour", [layer(lake), layer(van, 34, 73), layer(fire, 65, 80)]);
-    first.direction = "The camera drifts past the camper van as the fire crackles and the sun slips behind the mountains.";
+    first.direction = "Switch to Blue hour, move the van to the left, center the campfire and add a tent on the right.";
     const p = project("The Long Way Home", first);
     p.scenes.push(scene("After dark", [layer(night), ...copyLayers(camp)]));
     return { assets, projects: [p], current: p.id, revision: 0 };

@@ -342,6 +342,7 @@ async function boot() {
     else document.body.classList.remove("browsing");
   });
   bindStage();
+  bindDirection();
   status();
   render();
 }

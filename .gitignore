@@ -1,5 +1,6 @@
 # Local builds and private projects
 /Rush.html
+/.rush-ai/
 *.rush
 node_modules/
 .DS_Store
