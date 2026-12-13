@@ -122,12 +122,14 @@ const Artwork = (() => {
     ${path("#432936","M432 180l-6 -3 7 -35h9Z")}${rect(425,125,24,30,8,"#f3a958")}
     ${tire(133)}${tire(419)}
   `);
-  const fire = svg(220,215,`
+  const logs = `
     ${oval(110,192,104,17,"#1c0e2877")}
     ${[14,-14].map(a=>`<g transform="rotate(${a} 110 177)">
     ${rect(25,158,166,34,11,"#552639")}${rect(28,157,163,12,5,"#a94923")}
     ${oval(32,174,11,17,"#ea8a39")}${oval(32,174,6,11,"#893627")}
     ${oval(187,174,11,17,"#ed7634")}</g>`).join("")}
+    `;
+  const fire = svg(220,215,`${logs}
     ${path("#ff3d13","M108 173Q46 174 50 117Q71 135 64 80L88 102Q116 77 94 16Q151 57 139 104L168 72Q167 118 178 123Q174 174 108 173")}
     ${path("#ff9820","M112 175Q63 170 73 114L93 132Q89 116 115 69Q142 94 132 131L157 109Q172 162 112 175")}
     ${path("#fff698","M112 176Q81 170 95 141L107 150L120 115Q150 171 112 176")}
@@ -167,5 +169,5 @@ const Artwork = (() => {
     ${[53,156].map(x=>rect(x,7,24,54,6,"#704331")).join("")}
     ${path("#b45432","M80 204L105 172 119 190 131 175 156 204Z")}
   `);
-  return { camper, fire, tent, guitar, pack, sunset: landscape(false), night: landscape(true) };
+  return { camper, fire, logs: svg(220,215,logs), tent, guitar, pack, sunset: landscape(false), night: landscape(true) };
 })();

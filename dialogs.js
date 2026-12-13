@@ -1,9 +1,11 @@
 "use strict";
 const dialog = $("dialog");
 dialog.addEventListener("close", () => {
+  if (!dialog.open) releasePlayback();
   dialog.querySelectorAll("audio,video").forEach(player => player.pause());
 });
 function show(title, body, submitText, onSave) {
+  releasePlayback();
   dialog.innerHTML = `<form>
     <div class="row"><h2 id="modal-title">${esc(title)}</h2><span class="spacer"></span>${tool("close","x","Close")}</div>
     ${body}<div id="problem" role="alert"></div>
@@ -68,7 +70,7 @@ function manage(scenes) {
       <div class="row ${item.id===container.current?"current":""}" data-index="${i}">
         <button type="button" data-action="open">
           <span class="shot" aria-hidden="true"></span>
-          <span class="entry-name"><small>${scenes ? "Scene "+String(i+1).padStart(2,"0") :
+          <span class="entry-name"><small>${scenes ? "Scene "+String(i+1).padStart(2,"0")+" · "+Number(Motion.duration(item).toFixed(2))+"s" :
             item.scenes.length + (item.scenes.length === 1 ? " scene" : " scenes")}</small>${esc(item.name)}</span>
         </button>
         ${scenes && i>0 ? tool("up","front","Move earlier"):""}
@@ -105,7 +107,7 @@ function manage(scenes) {
           changed();
         });
       case "duplicate": {
-        const copy = s => ({ ...s, id:Rush.uid(), layers:Rush.copyLayers(s.layers) });
+        const copy = s => ({ ...structuredClone(s), id:Rush.uid(), layers:Rush.copyLayers(s.layers) });
         const clone = scenes ? copy(item) : { ...item,id:Rush.uid(),scenes:item.scenes.map(copy) };
         if (!scenes) clone.current = clone.scenes[item.scenes.findIndex(s=>s.id===item.current)].id;
         clone.name += " copy";
@@ -133,6 +135,10 @@ function create(scenes) {
       if (scenes) {
         const p = project();
         const next = Rush.scene(title,form.has("continue") ? Rush.copyLayers(scene().layers) : []);
+        if (form.has("continue")) {
+          next.duration = Motion.duration(scene());
+          next.camera = structuredClone(scene().camera || []);
+        }
         p.scenes.splice(p.scenes.indexOf(scene())+1,0,next);
         p.current = next.id;
       } else {
@@ -273,10 +279,15 @@ function exportDialog() {
       <span>Current project · .rush<small>All scenes, directions and the assets they use.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="full">
       <span>Workspace backup · .rush<small>All projects, library assets, configurations and media.</small></span></label>
+    <label class="option"><input type="radio" name="mode" value="scene-video">
+      <span>Scene video · .webm<small>720p · ${timecode(Motion.duration(scene()))} · Includes clip audio.</small></span></label>
+    <label class="option"><input type="radio" name="mode" value="project-video">
+      <span>Project video · .webm<small>All scenes in order · ${timecode(project().scenes.reduce((t,s)=>t+Motion.duration(s),0))} · Records in real time.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="png">
       <span>Scene image · .png<small>1920 × 1080 still. Includes image layers only.</small></span></label>`,
     "Export",async form=>{
       const mode = form.get("mode");
+      if (mode==="scene-video" || mode==="project-video") return exportMovie(mode==="project-video");
       if (mode==="png") return download(await still(),scene().name+".png");
       const all = mode==="full";
       const data = structuredClone(all?state:Rush.projectOnly(state));
@@ -321,6 +332,7 @@ async function boot() {
   };
   $("#projects").onclick = () => manage(false);
   $("#scenes").onclick = () => manage(true);
+  $("#play").onclick = () => playback();
   $("#add-asset").onclick = () => editAsset();
   $("#config").onclick = () => editAsset(null,true);
   $("#filter").onclick = filterLibrary;

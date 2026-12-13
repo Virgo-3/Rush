@@ -1,6 +1,6 @@
 "use strict";
 
-const Director = (core => {
+const Director = ((core,motion) => {
   const actions = ["place", "remove", "copy", "enlarge", "shrink", "front", "back"];
   const positions = ["keep", "left", "right", "center", "top", "bottom", "top left", "top right", "bottom left", "bottom right"];
   const words = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
@@ -43,6 +43,7 @@ const Director = (core => {
       if (has(text,exact)) return 100 + words(exact).length;
       if (aliases[a.art]?.some(w => has(text,w))) return 50;
       if (names(a).some(n => has(text,normalize(n)))) return 40;
+      if (a.category.endsWith("s") && has(text,normalize(a.category.slice(0,-1)))) return 30;
       return words(a.name + " " + a.type).filter(w => w.length > 2 && has(text,w)).length;
     });
     const best = Math.max(...scores);
@@ -50,8 +51,7 @@ const Director = (core => {
   }
 
   function clauses(list, direction) {
-    if (direction.length > 1000) throw Error("Preview up to 1,000 characters at a time. Your full direction stays in the scene.");
-    const parts = direction.split(/[,;.!?\n]+|\b(?:and\s+then|and|then)\b/iu)
+    const parts = direction.split(/[,;!?\n]+|\.(?!\d)|\b(?:and|while|as well as)\b/iu)
       .map(s => s.trim()).filter(Boolean).flatMap(phrase => {
         // "Pitch a tent at dusk" specifies both an object and an environment.
         const pair = phrase.match(/^(.+)\s+(at|in|with)\s+(.+)$/i);
@@ -61,7 +61,6 @@ const Director = (core => {
         if (other[0].a.kind === "environment") return [pair[1], "Use " + other[0].label];
         return pair[2].toLowerCase() === "with" ? [pair[1], "Place " + pair[3]] : [phrase];
       });
-    if (!parts.length || parts.length > limit) throw Error(`Try between 1 and ${limit} short edits.`);
     return parts;
   }
 
@@ -116,19 +115,41 @@ const Director = (core => {
     return {asset: targets[0].label, action, position};
   }
 
-  async function direct(assets, layers, direction, infer) {
-    if (!assets.length) throw Error("Add an asset to the library before directing a scene.");
+  async function direct(assets, layers, direction, infer, before = {}) {
+    if (direction.length > 1000) throw Error("Preview up to 1,000 characters at a time. Your full direction stays in the scene.");
     const list = catalog(assets,layers,direction);
-    const edits = [];
-    for (const phrase of clauses(list,direction)) {
-      if (/\b(don['’]?t|do not|never|animate|render|movie|pan|zoom|camera|generate|play)\b/i.test(phrase)) {
-        throw Error("Describe the layout you want. Rush can place, resize, copy, reorder or remove library assets.");
+    const edits = [], steps = [];
+    let clear = false, length, last;
+    const parts = direction.split(/\b(?:and\s+)?then\b/i).flatMap((part,group) =>
+      clauses(list,part).map(phrase=>({phrase,group})));
+    if (!parts.length || parts.length > limit) throw Error(`Try between 1 and ${limit} short edits.`);
+    for (const {phrase,group} of parts) {
+      if (/\b(don['’]?t|do not|never|render|movie|generate|play)\b/i.test(phrase)) {
+        throw Error("Describe a layout or motion using your library assets.");
       }
+      if (/^(?:clear|remove|reset) (?:all )?(?:motion|animation)$/i.test(phrase)) { clear = true; continue; }
+      if (/\b(scene|shot|duration|length|hold)\b/i.test(phrase) && motion.seconds(phrase) &&
+          !motion.isCamera(phrase) && !matches(list,phrase).length) {
+        length = motion.seconds(phrase);
+        continue;
+      }
+      if (!assets.length) throw Error("Add an asset to the library before directing a scene.");
       let targets = matches(list, phrase);
-      if (!targets.length && /\b(it|that one)\b/i.test(phrase) && edits.length) {
-        targets = list.filter(t => t.label === edits.at(-1).asset);
+      const follows = /\b(it|that one)\b/i.test(phrase) ||
+        /^(?:fade (?:in|out)|bounce|spin|float|flicker)(?: (?:for|over|in) .+)?$/i.test(phrase);
+      if (!targets.length && follows && last) {
+        targets = list.filter(t => t.label === last);
       }
-      if (targets.length > 1) throw Error("Several assets match. Use a unique library name for each edit.");
+      if (targets.length > 1 && !motion.isCamera(phrase)) throw Error("Several assets match. Use a unique library name for each edit.");
+      if (motion.isMotion(phrase)) {
+        const step = await motion.interpret(phrase,list,targets,infer);
+        if (step.target) {
+          last = step.target.label;
+          edits.push({asset:last,action:"place",position:"keep"});
+        }
+        steps.push({...step,group});
+        continue;
+      }
       const edit = infer ? await infer(request(list,phrase,targets)) : basic(phrase,targets);
       if (!edit || edit.asset === "?" || (targets.length && targets[0].label !== edit.asset)) {
         throw Error(`I couldn’t match “${phrase}”. Check the library name or add the asset first.`);
@@ -137,13 +158,18 @@ const Director = (core => {
         throw Error("I’m unsure what to remove. Try a short edit naming one asset.");
       }
       edits.push(edit);
+      last = edit.asset;
     }
-    return preview(assets,layers,list,edits);
+    const result = preview(assets,layers,list,edits);
+    if (!steps.length && !length && !clear && (!result.changes.length ||
+        JSON.stringify(result.layers) === JSON.stringify(layers))) {
+      throw Error("The layout already matches. Try another position, size or asset.");
+    }
+    return motion.compose(before,result.layers,result.changes,steps,length,clear);
   }
 
   // All changes are built on copies. Model output never becomes executable code or markup.
   function preview(assets, before, list, edits) {
-    if (!Array.isArray(edits) || !edits.length || edits.length > limit) throw Error("Try a short direction using a library asset.");
     let layers = before.map(l => ({...l}));
     const changes = [];
     const backgrounds = new Set(assets.filter(a => a.kind === "environment").map(a => a.id));
@@ -213,13 +239,11 @@ const Director = (core => {
       }
       if (layer.width !== start.width) changes.push(`Resize ${a.name} from ${start.width}% to ${layer.width}% width`);
     }
-    if (!changes.length || JSON.stringify(layers) === JSON.stringify(before)) {
-      throw Error("The layout already matches. Try another position, size or asset.");
-    }
     return {layers, changes};
   }
 
   return {direct};
-})(typeof module === "undefined" ? Rush : require("./model.js"));
+})(typeof module === "undefined" ? Rush : require("./model.js"),
+  typeof module === "undefined" ? Motion : require("./motion.js"));
 
 if (typeof module !== "undefined") module.exports = Director;

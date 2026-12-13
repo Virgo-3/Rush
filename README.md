@@ -1,6 +1,6 @@
 # Rush
 
-Rush is a personal animation workspace. In Phase 2, describe a layout in plain language and a local AI proposes changes to the scene using your library. Each layer stays editable. This release builds still compositions. Motion, generated media and sequence playback are future work.
+Rush is a personal animation workspace. In Phase 3, a local AI translates plain language into editable 2D layouts and timed animation. Play one shot or a full project, then export a video. Rush animates your existing artwork and clips. It does not synthesize new footage, character performances or sound.
 
 ## Open the studio
 
@@ -10,7 +10,7 @@ Rush is a personal animation workspace. In Phase 2, describe a layout in plain l
 
 **Moving from the original HTML file** — The local AI address has its own browser storage. In your previous copy, select **Export → Workspace backup**. In the AI studio, click the project name, choose **Import** and select the saved `.rush` file. Import it once to avoid duplicate projects.
 
-The first launch opens **The Long Way Home**, a two-scene example with original vector artwork. To start fresh, click the project name and select **New project**. The library is shared across projects.
+The first launch opens **The Long Way Home**, a two-scene animation with original vector artwork. To start fresh, click the project name and select **New project**. The library is shared across projects. Existing scenes from Phase 2 open as five-second stills. Choose **Play → Try an example** to preview motion without changing a saved layout.
 
 Use the moon or sun beside **Export** to switch between Pearl and Graphite. Rush remembers that preference in this browser when local storage is available. The color around the canvas follows the background image. Both the theme and the surrounding color stay out of your exports.
 
@@ -18,13 +18,30 @@ Use the moon or sun beside **Export** to switch between Pearl and Graphite. Rush
 
 In the first demo scene, click **Preview** or press **Ctrl+Enter** to try the prefilled direction.
 
-> Switch to Blue hour, move the van to the left, center the campfire and add a tent on the right.
+> Drive the van in from the left over 4 seconds while the campfire flickers and the camera slowly zooms in over 6 seconds.
 
-Inspect the proposed frame and change list. **Apply** edits the current layout. Check **Apply as a new scene** to insert a new shot after it. **Cancel** leaves the layout alone. **Undo** reverses the last application until the next saved edit, scene change or reload. As before, typing saves the direction text immediately.
+Inspect the preview and change list. **Apply** updates this scene. Check **Apply as a new scene** to insert a new shot after it. **Cancel** leaves the layout and motion alone. **Undo** reverses the last application until the next saved edit, scene change or reload. Typing saves the direction text immediately.
 
 - Use a name or type for each change. Join short edits with commas or “and”. For instance, try “Make the van smaller and bring it to the front.”
 - Place or move objects, replace the background, apply a configuration, duplicate or remove objects, change stacking order, or resize in 25% steps. Place reuses an existing instance. Use “duplicate” for another copy. For fine adjustments, select a layer on the canvas.
 - The local model can misinterpret a request. Review the preview, particularly if several assets share a name or type. A preview supports up to 12 edits and 1,000 characters. For large libraries Rush prioritizes matching and visible assets, with at most 32 candidates in each request.
+
+## Animate and play
+
+The editor shows the arrangement. Choose **Play** to see it move. In the player, use **This scene** or **Full project**, pause, drag the playhead and replay. The player starts paused if your browser requests reduced motion. Direction previews start muted. Use the speaker to listen when clips are attached.
+
+| Direction | Result |
+| --- | --- |
+| Move the van right | Set its position in the layout. |
+| Move the van right over 3 seconds, then fade it out over 2 seconds | Animate the move, then the fade, in a five-second scene. |
+| Add the guitar on the left and spin it for 3 seconds while the camera pans right | Add an object, rotate it and pan at the same time. |
+| Make the tent bounce for 2 seconds, then let the backpack float for 3 seconds | Animate two different objects in sequence. |
+| Set the scene to 8 seconds | Retime the whole scene. |
+
+- Use **while** or **and** for simultaneous actions and **then** for the next group. Unspecified actions share the duration of their group. Name the object or its type. A new motion direction replaces the affected object's motion or camera movement, leaving other tracks in place.
+- Objects can enter, exit, move, fade, spin, float, bounce and flicker. The camera can pan or zoom. The campsite demo includes rolling wheels, animated flames and rising embers.
+- In **Play → This scene**, change **Seconds** to retime the scene from 0.5 to 120 seconds. Length changes save immediately. Preview **Clear motion** to remove animation while keeping the arrangement. Media clips still play.
+- Full projects play in scene order with cuts between shots. The first image or video and the first audio attachment of each asset play from the start of each shot. Clips end at their own length or the end of the shot. Repeated instances of the same asset share playback. A shorter video holds its last frame. Placeholder icons stay out of the video.
 
 The launcher runs the CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13170) with [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF). It checks SHA-256 hashes of downloads, stores them in `.rush-ai`, and listens on this computer’s loopback interface. The model receives direction text, asset names, classifications and scene membership. Media files, notes and other projects stay out of the prompt. Other local programs can reach this server while it is running.
 
@@ -42,16 +59,18 @@ Open a card’s **…** menu to edit it or play attachments. The first image or 
 
 Rush autosaves to IndexedDB in this browser profile. Opening another copy, switching browser profiles, using private browsing or clearing browsing data can make saved work unavailable. Wait for **Saved locally** before closing. If storage fails or another tab has saved changes, export a backup before reloading.
 
-**Export** offers three choices.
+**Export** offers five choices.
 
 - **Workspace backup** includes every project, the full library, configurations and attached media. This is the best option before moving or updating the app.
 - **Current project** includes that project's scenes, directions and referenced assets. Configurations placed on a scene have already expanded into individual layers.
-- **Scene image** produces a 1920 × 1080 PNG of image layers. Video layers must be removed for still export. Audio and placeholders are omitted.
+- **Scene video** records the current shot as 1280 × 720 WebM with attached audio.
+- **Project video** records all shots in order as one WebM. Video export runs in real time and uses the browser's encoder. Leave Rush visible until it finishes. Closing the progress window cancels the recording. Playback and encoding speed depend on your computer, and long projects need extra memory.
+- **Scene image** produces a 1920 × 1080 PNG of the editable layout. Video layers must be removed for still export. Audio and placeholders are omitted.
 
 To restore a `.rush` file, click the project name and select **Import**. Each import adds copies with independent IDs, so repeated imports can produce duplicates. Backups contain your private media in unencrypted form. Store them accordingly.
 
 ## Development
 
-The browser app uses plain HTML, CSS and JavaScript. The workspace and backup format live in `model.js`, IndexedDB transactions in `storage.js`, original artwork in `art.js`, and browser interactions in `studio.js` and `dialogs.js`. The direction planner and checks live in `director.js`. Model access, preview and undo live in `direction-ui.js`.
+The browser app uses plain HTML, CSS and JavaScript. The workspace and backup format live in `model.js`, IndexedDB transactions in `storage.js`, original artwork in `art.js`, and browser interactions in `studio.js` and `dialogs.js`. The direction planner and checks live in `director.js`. Model access, preview and undo live in `direction-ui.js`. Motion planning and interpolation are in `motion.js`. Playback and export in `playback.js` share the canvas renderer in `renderer.js`.
 
 With Node.js 22 or later, run `node --test` to test planning, workspace editing and backups. For the live model test, start `Start-Rush.cmd --no-browser`, set `$env:RUSH_LIVE_TEST = "1"` in a separate PowerShell window and run the tests there. Run `node portable.js` to build **Rush.html**. Reopen the launcher to refresh its copy of the web files after editing.

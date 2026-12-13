@@ -1,6 +1,6 @@
 // The same model runs in the browser and in the dependency-free Node tests.
 "use strict";
-const Rush = (() => {
+const Rush = (motion => {
   const uid = () => crypto.randomUUID();
   const kinds = ["object", "configuration", "environment"];
   const presets = {
@@ -19,7 +19,7 @@ const Rush = (() => {
   function layer(asset, x = 50, y = 50, width = presets[asset.art]?.[4] ?? 30) {
     return { id: uid(), assetId: asset.id, x, y, width };
   }
-  const copyLayers = layers => layers.map(l => ({ ...l, id: uid() }));
+  const copyLayers = layers => layers.map(l => ({ ...structuredClone(l), id: uid() }));
   function demo() {
     const assets = Object.entries(presets).map(([art, [name, klass, category, type, width]]) => ({
       id: uid(), art, name, klass, category, type, notes: "", files: [],
@@ -32,9 +32,17 @@ const Rush = (() => {
       category: "Camping", type: "Campsite", notes: "", files: [], layers: camp,
     });
     const first = scene("Golden hour", [layer(lake), layer(van, 34, 73), layer(fire, 65, 80)]);
-    first.direction = "Switch to Blue hour, move the van to the left, center the campfire and add a tent on the right.";
+    first.duration = 6;
+    first.layers[1].motion = [{kind:"enter",dir:"left",start:0,end:2/3}];
+    first.layers[2].motion = [{kind:"flicker",dir:"none",start:0,end:1}];
+    first.camera = [{kind:"zoomIn",dir:"none",start:0,end:1}];
+    first.direction = "Drive the van in from the left over 4 seconds while the campfire flickers and the camera slowly zooms in over 6 seconds.";
     const p = project("The Long Way Home", first);
-    p.scenes.push(scene("After dark", [layer(night), ...copyLayers(camp)]));
+    const second = scene("After dark", [layer(night), ...copyLayers(camp)]);
+    second.camera = [{kind:"pan",dir:"right",start:0,end:1}];
+    second.layers[2].motion = [{kind:"flicker",dir:"none",start:0,end:1}];
+    second.direction = "Pan right for 5 seconds while the campfire flickers.";
+    p.scenes.push(second);
     return { assets, projects: [p], current: p.id, revision: 0 };
   }
 
@@ -90,6 +98,7 @@ const Rush = (() => {
       layers.forEach((l, i) => {
         const kind = byId.get(l.assetId)?.kind;
         check(kind === "object" || (kind === "environment" && i === 0));
+        check(motion.valid(l.motion) && (kind === "object" || !l.motion?.length));
         check([l.x, l.y, l.width].every(n => Number.isFinite(n) && n >= 0 && n <= 100) && l.width >= 1);
       });
     }
@@ -106,6 +115,7 @@ const Rush = (() => {
       check(named(p.name) && ids(p.scenes).has(p.current));
       for (const s of p.scenes) {
         check(named(s.name) && string(s.direction));
+        check((s.duration === undefined || motion.validTime(s.duration)) && motion.valid(s.camera,true));
         validateLayers(s.layers);
       }
     }
@@ -171,5 +181,5 @@ const Rush = (() => {
 
   return { uid, kinds, scene, project, demo, addAsset, copyLayers, uses, projectOnly,
     mediaTypes, validate, archive, unpack };
-})();
+})(typeof module === "undefined" ? Motion : require("./motion.js"));
 if (typeof module !== "undefined") module.exports = Rush;

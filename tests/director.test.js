@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Rush = require("../model.js");
 const {direct} = require("../director.js");
+const layout = "Switch to Blue hour, move the van to the left, center the campfire and add a tent on the right.";
 
 function fixture() {
   const state = Rush.demo();
@@ -16,7 +17,7 @@ function fixture() {
 test("basic preview makes an editable layout without touching the original", async () => {
   const {state, s, art, plan} = fixture();
   const before = structuredClone(state);
-  const result = await plan(s.direction);
+  const result = await plan(layout);
   assert.deepEqual(state,before);
   assert.deepEqual(result.layers.map(art),["night","camper","fire","tent"]);
   assert.deepEqual(result.layers.slice(1).map(l => l.x),[22,50,78]);
@@ -112,9 +113,9 @@ test("scene can be built from scratch using a custom type in a large library", a
   Rush.validate(state);
 });
 
-test("live Qwen directs the demo scene", {skip: !process.env.RUSH_LIVE_TEST}, async () => {
+test("live Qwen directs the campsite layout", {skip: !process.env.RUSH_LIVE_TEST}, async () => {
   const {plan,s,art} = fixture();
-  const result = await plan(s.direction, async request => {
+  const result = await plan(layout, async request => {
     const res = await fetch("http://127.0.0.1:49327/v1/chat/completions",{
       method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify(request)
     });

@@ -14,11 +14,14 @@
     } catch { /* Private browsing can disable local storage. */ }
   </script>
   <link rel="stylesheet" href="style.css">
+  <script defer src="motion.js"></script>
   <script defer src="model.js"></script>
   <script defer src="director.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="art.js"></script>
   <script defer src="studio.js"></script>
+  <script defer src="renderer.js"></script>
+  <script defer src="playback.js"></script>
   <script defer src="direction-ui.js"></script>
   <script defer src="dialogs.js"></script>
 </head>
@@ -104,6 +107,7 @@
             <i data-icon="down"></i>
           </button>
           <span class="spacer"></span>
+          <button id="play" class="outlined" aria-label="Play scene" title="Play scene or full project"><i data-icon="play"></i><span id="runtime"></span></button>
           <div class="scene-tools">
             <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
             <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
@@ -120,7 +124,7 @@
             <button id="undo-direction" hidden>Undo</button>
             <button id="engine" title="How directions work">Basic commands</button>
           </div>
-          <textarea id="direction" rows="2" placeholder="Describe the scene using names or types from your library…" aria-label="Scene direction" spellcheck="true"></textarea>
+          <textarea id="direction" rows="2" placeholder="Describe the scene, motion and timing using your library…" aria-label="Scene direction" spellcheck="true"></textarea>
           <div class="row">
             <div id="chips"></div>
             <button class="primary" id="direct" title="Preview direction (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>

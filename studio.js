@@ -26,6 +26,9 @@ const paths = {
   front: "M12 20V5M5 12l7-7 7 7", back: "M12 4v15M5 12l7 7 7-7",
   picture: "M3 4h18v16H3ZM3 17l5-5 4 4 4-6 5 7M9 8h.2",
   play: "M6 3l14 9-14 9Z",
+  pause: "M8 5v14M16 5v14",
+  muted: "M3 9h4l5-5v16l-5-5H3ZM16 9l6 6M16 15l6-6",
+  sound: "M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14",
 };
 function icon(key) {
   return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -200,6 +203,7 @@ function render() {
   $("#scene-name").hidden = s.name === $("#number").textContent;
   $("#direction").value = s.direction;
   $("#config").disabled = !s.layers.length;
+  $("#runtime").textContent = "Play · "+Number(Motion.duration(s).toFixed(2))+"s";
   $("#stage").innerHTML = layersHTML(s.layers,true) || `<div class="empty">${icon("clapper")}<strong>Start your scene</strong><span>Choose an asset from the library or write a direction below.</span></div>`;
   $("#chips").innerHTML = s.layers.map(l => {
     const a = assetFor(l);
@@ -256,7 +260,7 @@ function action(key, id) {
     return changed();
   }
   if (key === "copy") {
-    const copy = { ...l, id: Rush.uid(), x: l.x > 88 ? l.x-10 : l.x+10 };
+    const copy = { ...structuredClone(l), id: Rush.uid(), x: l.x > 88 ? l.x-10 : l.x+10 };
     list.push(copy);
     return changed(copy.id);
   }

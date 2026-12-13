@@ -393,6 +393,9 @@ main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
   align-items: center;
   border-radius: 9px;
 }
+#play { gap: 8px; min-width: 40px; height: 38px; font-variant-numeric: tabular-nums; }
+#play .icon, #toggle-play .icon { fill: currentColor; width: 15px; height: 15px; }
+#toggle-play[aria-label=Pause] .icon { stroke-width: 4; }
 #config { gap: 9px; position: relative; padding-inline: 14px; }
 #config::after {
   content: "";
@@ -583,6 +586,38 @@ form .actions { border-top: 1px solid var(--line); padding-top: 16px; gap: 12px;
 dialog:has(.proposal) { width: min(700px,94%); }
 .proposal { position: relative; overflow: hidden; aspect-ratio: 16/9; border-radius: 10px; background: var(--inset); }
 .proposal .layer { pointer-events: none; }
+canvas.proposal { width: 100%; height: auto; display: block; background: #172132; }
+dialog:has(.scope) { width: min(880px,95%,100dvh); }
+.scope { display: flex; padding: 3px; border-radius: 10px; background: var(--inset); }
+.scope button { flex: 1; min-height: 32px; color: var(--muted); }
+.scope button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.transport { display: flex; gap: 10px; align-items: center; margin-top: 9px; }
+.transport input[type=range] {
+  appearance: none;
+  padding: 0;
+  height: 24px;
+  flex: 1;
+  cursor: pointer;
+  border: 0;
+  background: linear-gradient(to right,var(--orange) var(--played,0%),var(--line) var(--played,0%)) center / 100% 4px no-repeat;
+}
+.transport input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 2px var(--sheet),0 1px 5px #1a253837;
+}
+.transport input[type=range]::-moz-range-thumb { background: var(--orange); border: 2px solid var(--sheet); }
+.transport output { color: var(--muted); font: 600 13px var(--sans); font-variant-numeric: tabular-nums; }
+.transport .square { color: var(--ink); }
+#now-playing { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.playback-info { border-top: 1px solid var(--line); padding-top: 12px; }
+.playback-info label { color: var(--muted); font-weight: 500; font-size: 13px; }
+.playback-info #length { width: 76px; padding: 6px 8px; color: var(--ink); }
+.motion-options button { padding-inline: 9px; font-size: 13px; }
+#export-progress { width: 100%; accent-color: var(--orange); }
 .edit-list {
   list-style: none;
   margin: 0;
@@ -623,6 +658,8 @@ dialog:has(.proposal) { width: min(700px,94%); }
 /* Window sizes */
 @media (max-height: 840px) {
   dialog:has(.proposal) { width: min(82dvh,94%); }
+  dialog:has(.player) { width: min(76dvh,94%); }
+  dialog:has(.scope) { width: min(90dvh,94%); }
   form:has(.proposal) { gap: 12px; }
   :root {
     --header: 68px;
@@ -658,6 +695,8 @@ dialog:has(.proposal) { width: min(700px,94%); }
   .chip button { font-size: 13px; }
 }
 @media (max-width: 900px) {
+  #play { padding: 0; min-width: 38px; }
+  #runtime { display: none; }
   :root { --side: 266px; --title: 26px; --gutter: 19px; }
   #add-asset { padding: 0 9px; font-size: 14px; }
   #cards { --gap: 10px; }
@@ -669,6 +708,11 @@ dialog:has(.proposal) { width: min(700px,94%); }
   #composer .row { flex-wrap: wrap; }
 }
 @media (max-width: 760px) {
+  #play { min-height: 35px; height: 35px; min-width: 35px; }
+  .transport { gap: 4px; }
+  .transport output { font-size: 11px; white-space: nowrap; }
+  .transport .square { min-width: 28px; }
+  .scope button { font-size: 13px; padding-inline: 6px; }
   :root { --header: 68px; --page: calc(100vw - 32px); --title: clamp(23px,5vw,30px); --space: 13px; --side: 340px; }
   #workspace { grid-template-columns: 1fr; }
   .mobile { display: inline-flex; }
