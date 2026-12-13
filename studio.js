@@ -38,7 +38,7 @@ function tool(action, symbol, label) {
 }
 const kindNames = { object: "Object", configuration: "Configuration", environment: "Environment" };
 const kindIcons = { object: "box", configuration: "layers", environment: "environment" };
-let state, activeLayer, category = "", filters = {}, timer;
+let state, activeLayer, category = "object", filters = {}, timer;
 const project = () => state.projects.find(p => p.id === state.current);
 const scene = () => project().scenes.find(s => s.id === project().current);
 const assetById = id => state.assets.find(a => a.id === id);
@@ -152,7 +152,7 @@ function thumb(a) {
 function library() {
   const query = $("#search").value.toLowerCase().trim();
   const filtered = state.assets.filter(a =>
-    (!category || category === a.kind) &&
+    category === a.kind &&
     Object.entries(filters).every(([key,value]) => !value || a[key] === value) &&
     [a.name,a.klass,a.category,a.type,a.notes].join(" ").toLowerCase().includes(query));
   $("#filter").classList.toggle("active", Object.values(filters).some(Boolean));
@@ -175,7 +175,6 @@ function library() {
   loadMedia($("#cards"));
 }
 function resetFilters() {
-  category = "";
   filters = {};
   $("#search").value = "";
 }

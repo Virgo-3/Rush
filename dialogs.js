@@ -206,6 +206,7 @@ function editAsset(existing, config = false) {
       if (existing) Object.assign(a,item);
       else {
         state.assets.unshift(item);
+        category = item.kind;
         resetFilters();
         $("#cards").scrollTop = 0;
       }
