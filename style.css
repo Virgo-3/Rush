@@ -185,7 +185,6 @@ header::after {
   box-shadow: 0 1px var(--rim);
 }
 .brand { width: 101px; flex-shrink: 0; margin-right: 10px; }
-.mark { fill: var(--orange); }
 #projects { min-width: 0; gap: 10px; padding-inline: 10px; font-size: 15px; letter-spacing: -.015em; }
 #projects .icon { color: var(--muted); }
 #projects .icon:last-child { width: 15px; }
@@ -205,20 +204,8 @@ aside { display: flex; flex-direction: column; padding-bottom: var(--bottom); }
 aside > .row:first-child, .scene-bar { min-height: calc(var(--title) * 1.65); margin-bottom: var(--space); }
 h2 { padding-left: 5px; }
 aside h2 {
-  position: relative;
   font-size: min(var(--title), calc(var(--side) * .11));
-  margin-right: -.35em;
   white-space: nowrap;
-}
-aside h2::after {
-  content: "";
-  position: absolute;
-  top: .22em;
-  height: .65em;
-  width: 3px;
-  margin-left: .22em;
-  background: var(--orange);
-  box-shadow: 6px 0 color-mix(in srgb, var(--orange) 45%, transparent);
 }
 #add-asset { gap: 6px; padding: 0 13px; font-size: 14px; }
 #add-asset .icon { stroke-width: 2.1; color: var(--blue); }

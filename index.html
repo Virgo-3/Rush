@@ -39,13 +39,22 @@
     <rect width="100%" height="100%" fill="url(#mosaic)"/>
   </svg>
   <header>
-    <svg class="brand" viewBox="0 0 154 36" fill="currentColor" role="img" aria-label="Rush">
-      <g transform="translate(10 1) skewX(-15)">
+    <svg class="brand" viewBox="0 0 154 36" role="img" aria-label="Rush">
+      <defs>
+        <linearGradient id="rush-gold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2" y2="40">
+          <stop stop-color="#a46b13"/>
+          <stop offset=".22" stop-color="#e8b84b"/>
+          <stop offset=".39" stop-color="#ffe294"/>
+          <stop offset=".57" stop-color="#cd9524"/>
+          <stop offset=".73" stop-color="#ad7416"/>
+          <stop offset="1" stop-color="#efc666"/>
+        </linearGradient>
+      </defs>
+      <g transform="translate(10 1) skewX(-15)" fill="url(#rush-gold)" stroke="#946312" stroke-width=".65" paint-order="stroke fill">
         <path d="M0 0h27l6 6v11l-6 5 8 12H22l-8-14v-5h8V9H0zM0 13h10v21H0z"/>
         <path d="M37 0h11v24h12V0h11v27l-7 7H44l-7-7z"/>
         <path d="M82 0h26v9H85v4h17l6 6v9l-6 6H75v-9h23v-4H81l-6-6V6z"/>
         <path d="M112 0h11v12h11V0h10v34h-10V22h-11v12h-11z"/>
-        <path class="mark" d="M0 0h15v9H0z"/>
       </g>
     </svg>
     <span class="divider"></span>
