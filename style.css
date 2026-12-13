@@ -512,6 +512,18 @@ input { accent-color: var(--blue); }
 .chip-art:is(.sunset,.night) img { object-fit: cover; }
 #direct { min-height: 39px; min-width: 132px; }
 #direct .icon { width: 17px; height: 17px; }
+.direction-actions { display: flex; gap: 9px; flex: none; margin-left: auto; }
+#seedance { min-height: 36px; font-size: 14px; padding: 0 13px; }
+#seedance.active { color: var(--blue); }
+.seed-media { width: 100%; aspect-ratio: 16/9; border-radius: 10px; background: #172132; display: block; }
+form .seed-options { display: flex; align-items: center; gap: 16px; }
+.seed-options input[type=number] { width: 78px !important; }
+.seed-options label { display: flex; align-items: center; }
+form a { color: var(--blue); }
+@media (max-width: 370px) {
+  #seedance { padding-inline: 9px; }
+  #seedance .icon { display: none; }
+}
 .direction-header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .direction-header button { min-height: 18px; padding: 1px 5px; font-size: 12px; color: var(--muted); }
 #engine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

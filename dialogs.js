@@ -354,6 +354,7 @@ async function boot() {
   });
   bindStage();
   bindDirection();
+  bindSeedance();
   status();
   render();
 }

@@ -23,6 +23,7 @@
   <script defer src="renderer.js"></script>
   <script defer src="playback.js"></script>
   <script defer src="direction-ui.js"></script>
+  <script defer src="seedance.js"></script>
   <script defer src="dialogs.js"></script>
 </head>
 <body>
@@ -127,7 +128,10 @@
           <textarea id="direction" rows="2" placeholder="Describe the scene, motion and timing using your library…" aria-label="Scene direction" spellcheck="true"></textarea>
           <div class="row">
             <div id="chips"></div>
-            <button class="primary" id="direct" title="Preview direction (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>
+            <div class="direction-actions">
+              <button class="outlined" id="seedance" title="Generate a video with Seedance 2.5"><i data-icon="clapper"></i><span>Generate</span></button>
+              <button class="primary" id="direct" title="Preview direction (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>
+            </div>
           </div>
         </div>
       </section>

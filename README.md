@@ -1,6 +1,6 @@
 # Rush
 
-Rush is a personal animation workspace. In Phase 3, a local AI translates plain language into editable 2D layouts and timed animation. Play one shot or a full project, then export a video. Rush animates your existing artwork and clips. It does not synthesize new footage, character performances or sound.
+Rush is a personal animation workspace. In Phase 3, **Preview** uses local AI to turn plain language into editable 2D layouts and timed animation. **Generate** uses the optional Seedance 2.5 cloud service to create a video from your direction and, if you choose, the opening frame. Play one shot or a full project, then export a video.
 
 ## Open the studio
 
@@ -25,6 +25,18 @@ Inspect the preview and change list. **Apply** updates this scene. Check **Apply
 - Use a name or type for each change. Join short edits with commas or “and”. For instance, try “Make the van smaller and bring it to the front.”
 - Place or move objects, replace the background, apply a configuration, duplicate or remove objects, change stacking order, or resize in 25% steps. Place reuses an existing instance. Use “duplicate” for another copy. For fine adjustments, select a layer on the canvas.
 - The local model can misinterpret a request. Review the preview, particularly if several assets share a name or type. A preview supports up to 12 edits and 1,000 characters. For large libraries Rush prioritizes matching and visible assets, with at most 32 candidates in each request.
+
+## Generate with Seedance 2.5
+
+1. Open **Start-Rush.cmd**. In the same folder, double-click **Start-Seedance.cmd**. Its first run downloads a checksum-verified Windows x64 Node.js runtime into `.rush-ai`.
+2. Enter a [BytePlus ModelArk API key](https://ai.byteplus.com/ark/region:ap-southeast-1/apikey) with access to [Dreamina Seedance 2.5](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) in the second window. The masked prompt keeps the key in memory for this session. The launcher also accepts an existing `ARK_API_KEY` environment variable. Keep both windows open.
+3. In [the local studio](http://127.0.0.1:49327/), write a scene direction and choose **Generate**. For example, try “Ripples spread across the lake as the sun sets. Follow the reflection down to the campfire. Add quiet waves and crackling logs.”
+4. Review the frame, edit the prompt, choose 4–30 whole seconds and switch generated audio on or off. **Use opening frame** shows the first frame of playback, so an object entering later may be absent. Clear that option for text alone.
+5. **Generate clip** submits a paid request to BytePlus. Review [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing) first. Rush sends the confirmed prompt, settings and optional displayed PNG. Source files, attached audio, other scenes and the rest of the library stay on your computer.
+6. Once the task ID appears, you can close the panel and edit. Choose **Check clip** to resume in the same browser, even after a reload. Rush tracks one task at a time. Closing the panel or forgetting the task leaves any generation and charges at BytePlus in place. If submission is unconfirmed, check your BytePlus history before trying again.
+7. Review the 16:9, 720p result and **Download MP4** or **Add as new scene** promptly. Provider links expire. Adding creates a single video layer and a reusable environment, and keeps your original scene intact. Normal project backups include imported clips. Project video exports are still WebM.
+
+Close the Seedance window to disconnect. Local previews continue to work. The bridge listens on `127.0.0.1:49329` and accepts browser requests from the local studio origin. Other local software can reach this port. Only run it on a trusted machine. The browser stores the active task ID, direction, length and source scene information separately from backups. Rush does not store the API key in the browser or project.
 
 ## Animate and play
 
@@ -73,4 +85,6 @@ To restore a `.rush` file, click the project name and select **Import**. Each im
 
 The browser app uses plain HTML, CSS and JavaScript. The workspace and backup format live in `model.js`, IndexedDB transactions in `storage.js`, original artwork in `art.js`, and browser interactions in `studio.js` and `dialogs.js`. The direction planner and checks live in `director.js`. Model access, preview and undo live in `direction-ui.js`. Motion planning and interpolation are in `motion.js`. Playback and export in `playback.js` share the canvas renderer in `renderer.js`.
 
-With Node.js 22 or later, run `node --test` to test planning, workspace editing and backups. For the live model test, start `Start-Rush.cmd --no-browser`, set `$env:RUSH_LIVE_TEST = "1"` in a separate PowerShell window and run the tests there. Run `node portable.js` to build **Rush.html**. Reopen the launcher to refresh its copy of the web files after editing.
+With Node.js 22 or later, run `node --test` to test planning, editing, backups and the Seedance bridge. Tests use a simulated BytePlus service and require no paid calls. For live Qwen tests, start `Start-Rush.cmd --no-browser`, set `$env:RUSH_LIVE_TEST = "1"` in a separate PowerShell window and run the tests there. Run `node portable.js` to build **Rush.html**. Reopen the launcher to refresh its copy of the web files after editing.
+
+The optional bridge can also run via `node seedance-server.cjs` with `ARK_API_KEY` set in its environment. It implements the ModelArk [create](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) and [retrieve](https://docs.byteplus.com/en/docs/modelark/get-video-generation-task-api) endpoints for `dreamina-seedance-2-5-260628`. Keep this file and **Start-Seedance.cmd** alongside **Start-Rush.cmd** outside the web root. Only `seedance.js` runs in the browser. The local bridge limits input to 6 MiB and MP4 downloads to 256 MiB.

@@ -9,7 +9,7 @@ set "noBrowser="
 if /i "%~1"=="--no-browser" set "noBrowser=1"
 if not exist ".rush-ai\web" mkdir ".rush-ai\web"
 if exist "index.html" (
-  for %%F in (index.html style.css motion.js model.js director.js storage.js art.js studio.js renderer.js playback.js direction-ui.js dialogs.js) do (
+  for %%F in (index.html style.css motion.js model.js director.js storage.js art.js studio.js renderer.js playback.js direction-ui.js seedance.js dialogs.js) do (
     copy /y "%%F" ".rush-ai\web\%%F" >nul || goto failed
   )
 ) else (
