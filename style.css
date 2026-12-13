@@ -405,8 +405,8 @@ main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
   align-items: center;
   border-radius: 9px;
 }
-#config, #new-scene { gap: 9px; position: relative; padding-inline: 14px; }
-#config::after, #new-scene::after {
+#config { gap: 9px; position: relative; padding-inline: 14px; }
+#config::after {
   content: "";
   position: absolute;
   right: 0;
@@ -526,7 +526,7 @@ input { accent-color: var(--blue); }
 #engine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #engine.ready::before { background: #30ae88; }
 #undo-direction { color: var(--blue); }
-.mobile, .expanded aside, .expanded header, .expanded #composer, .expanded #config, .expanded #new-scene { display: none; }
+.mobile, .expanded aside, .expanded header, .expanded #composer, .expanded #config { display: none; }
 .expanded #workspace { width: 96vw; grid-template-columns: 1fr; height: 100%; }
 .expanded #editor { width: min(100%,(100dvh - 112px) * 16 / 9); margin: auto; padding-top: 1dvh; }
 
@@ -659,8 +659,8 @@ dialog:has(.proposal) { width: min(700px,94%); }
 }
 @media (max-width: 1120px) {
   :root { --side: 290px; --page: 95vw; --gutter: 24px; --title: 30px; }
-  #config span, #new-scene span { display: none; }
-  #config, #new-scene { padding-inline: 11px; }
+  #config span { display: none; }
+  #config { padding-inline: 11px; }
   #cards { --label-height: 33px; --gap: 11px; }
   .asset-name { gap: 4px; padding-left: 5px; }
   .asset-name strong { font-size: 14px; }
@@ -711,7 +711,7 @@ dialog:has(.proposal) { width: min(700px,94%); }
   #scene-name { font-size: clamp(16px,4.5vw,25px); padding-inline: 2px; }
   #scenes .icon { width: 16px; }
   .scene-bar { gap: 5px; }
-  #library, #close-library, #config, #new-scene, #expand {
+  #library, #close-library, #config, #expand {
     min-height: 35px;
     height: 35px;
     min-width: 35px;

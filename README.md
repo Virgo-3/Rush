@@ -34,7 +34,7 @@ The launcher runs the CPU build of [llama.cpp](https://github.com/ggml-org/llama
 2. Click a library card to place it. A second click creates another instance of an object. Selecting a new environment replaces the background. On small screens, use the library icon beside the scene name.
 3. Drag objects on the canvas. Click an object or its chip for the width slider, stacking order, duplicate and remove actions. A focused object moves with the arrow keys. Hold Shift for larger steps. Press Escape to clear selection.
 4. Select **Save configuration** to store the current arrangement. Applying it adds editable copies of the layers and replaces the background if the configuration contains one. The original asset definitions are shared, so editing an asset updates all its uses.
-5. Write a direction. Select **New scene** to insert a scene after this one, optionally keeping the layout. Click the scene name to browse thumbnails and switch, reorder, rename, duplicate or delete scenes.
+5. Write a direction. Click the scene name and select **New scene** to insert a scene after this one, optionally keeping the layout. The same menu lets you browse thumbnails and switch, reorder, rename, duplicate or delete scenes.
 
 Open a card’s **…** menu to edit it or play attachments. The first image or video is the on-canvas visual for an imported asset. Audio-only and text-only assets have placeholder icons. Sample illustrations keep their built-in artwork. Playback support depends on the browser’s codecs.
 

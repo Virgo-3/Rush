@@ -321,7 +321,6 @@ async function boot() {
   };
   $("#projects").onclick = () => manage(false);
   $("#scenes").onclick = () => manage(true);
-  $("#new-scene").onclick = () => create(true);
   $("#add-asset").onclick = () => editAsset();
   $("#config").onclick = () => editAsset(null,true);
   $("#filter").onclick = filterLibrary;
