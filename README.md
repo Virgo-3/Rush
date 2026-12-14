@@ -1,6 +1,6 @@
 # Rush
 
-Rush is a personal animation workspace. In Phase 3, **Preview** uses local AI to turn plain language into editable 2D layouts and timed animation. **Generate** uses the optional Seedance 2.5 cloud service to create a video from your direction and, if you choose, the opening frame. Play one shot or a full project, then export a video.
+Rush is a personal animation workspace. In Phase 3, **Preview** uses local AI to turn plain language into editable 2D layouts and timed animation. **Generate** uses the optional Seedance 2.5 cloud service to create a video from your direction, with an optional opening frame or a mix of images, audio and video. Play one shot or a full project, then export a video.
 
 ## Open the studio
 
@@ -29,14 +29,38 @@ Inspect the preview and change list. **Apply** updates this scene. Check **Apply
 ## Generate with Seedance 2.5
 
 1. Open **Start-Rush.cmd**. In the same folder, double-click **Start-Seedance.cmd**. Its first run downloads a checksum-verified Windows x64 Node.js runtime into `.rush-ai`.
-2. Enter a [BytePlus ModelArk API key](https://ai.byteplus.com/ark/region:ap-southeast-1/apikey) with access to [Dreamina Seedance 2.5](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) in the second window. The masked prompt keeps the key in memory for this session. The launcher also accepts an existing `ARK_API_KEY` environment variable. Keep both windows open.
-3. In [the local studio](http://127.0.0.1:49327/), write a scene direction and choose **Generate**. For example, try “Ripples spread across the lake as the sun sets. Follow the reflection down to the campfire. Add quiet waves and crackling logs.”
-4. Review the frame, edit the prompt, choose 4–30 whole seconds and switch generated audio on or off. **Use opening frame** shows the first frame of playback, so an object entering later may be absent. Clear that option for text alone.
-5. **Generate clip** submits a paid request to BytePlus. Review [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing) first. Rush sends the confirmed prompt, settings and optional displayed PNG. Source files, attached audio, other scenes and the rest of the library stay on your computer.
+2. Enter a [BytePlus ModelArk API key](https://ai.byteplus.com/ark/region:ap-southeast-1/apikey) with access to [Dreamina Seedance 2.5](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) in the second window. Press Enter at the optional storage prompt unless you want to upload local videos. Keep both windows open.
+3. In [the local studio](http://127.0.0.1:49327/), choose **Generate**. Pick **Text only**, **Opening frame** for the first frame of playback, or **References** to mix media. An object that enters later may be absent from the opening frame.
+4. For **References**, pick attachments from the scene or library, or choose **Files** for one-time inputs. Select **Opening frame as an image** to guide the composition without fixing the first frame. Click a file’s tag to insert it in your direction. Choose 4–30 whole seconds and switch generated audio on or off.
+5. Review the selected inputs and [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing). **Generate clip** submits a paid request to BytePlus. Rush sends your confirmed prompt, settings and the selected frame or references. Selected files include their original metadata and any embedded sound. Hosted links include their query parameters. The rest of your library stays local.
 6. Once the task ID appears, you can close the panel and edit. Choose **Check clip** to resume in the same browser, even after a reload. Rush tracks one task at a time. Closing the panel or forgetting the task leaves any generation and charges at BytePlus in place. If submission is unconfirmed, check your BytePlus history before trying again.
 7. Review the 16:9, 720p result and **Download MP4** or **Add as new scene** promptly. Provider links expire. Adding creates a single video layer and a reusable environment, and keeps your original scene intact. Normal project backups include imported clips. Project video exports are still WebM.
 
 Close the Seedance window to disconnect. Local previews continue to work. The bridge listens on `127.0.0.1:49329` and accepts browser requests from the local studio origin. Other local software can reach this port. Only run it on a trusted machine. The browser stores the active task ID, direction, length and source scene information separately from backups. Rush does not store the API key in the browser or project.
+
+### Direct a shot with references
+
+> Take the van from @image1 and drive along the lakeshore. Match the camera movement in @video1. Time the cuts to the beat of @audio1.
+
+Tags count separately by media type in selection order. The model interprets your direction and references. Exact dialogue, voice matching and lip sync can vary. To keep a recording unchanged, generate a silent clip and add the original audio as a separate object in the new scene. **Files** selections apply to one request. Use **Add asset** for media you want to reuse.
+
+| Reference | What Rush accepts |
+| --- | --- |
+| Images | Up to 30 PNG, JPEG, WebP, GIF or BMP files, each under 30 MB. |
+| Audio | Up to 10 WAV or MP3 clips, each 2–30 seconds and up to 15 MB. Audio alone works. |
+| Video | Up to 10 MP4 or MOV clips, each 2–30 seconds and up to 200 MB. Use 24–60 fps. Convert WebM exports before using them as references. |
+
+Keep audio within 30 seconds total and video within 30 seconds total. Local files must be readable by your browser. Images and videos need sides of 300–6,000 pixels and an aspect ratio between 2:5 and 5:2. Video frames must have 407,696–8,847,360 pixels. The local multipart request has a 256 MB limit. Inline images and audio share a 64 MB request limit after Base64 encoding. BytePlus checks hosted inputs, codecs and [portrait restrictions](https://docs.byteplus.com/en/docs/modelark/video-generation-tutorial). Check [ModelArk’s input requirements](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) if it rejects a request.
+
+### Using video
+
+**Hosted clips** work with just the ModelArk key. Choose **Add from library → Video link or asset ID** and enter an HTTPS video link readable by BytePlus or a supported `asset://` ID. Use a direct file link, ideally short-lived. Rush passes it to the model without fetching it locally.
+
+**Local clips** require a reachable link for ModelArk. Rush can stage them in your own [BytePlus TOS bucket](https://docs.byteplus.com/en/docs/tos/docs-region-and-endpoint). Use a private bucket and a dedicated access key limited to reading, writing and deleting objects under `rush-seedance/`. Configure a short lifecycle expiration for that prefix to cover interrupted sessions. Storage and transfer charges may apply.
+
+1. When **Start-Seedance.cmd** asks for the bucket, enter its name. Enter the region ID (default `ap-southeast-1`), TOS access key ID and TOS secret. These are separate from the ModelArk key. The credential prompts are masked.
+2. Choose a local MP4 or MOV from the picker. On **Generate clip**, the bridge uploads only selected videos under random names and sends one-hour signed read links to ModelArk. Anyone with a signed link can read it until it expires or the object is removed.
+3. Keep the bridge running. It requests deletion of its temporary copies when Rush sees a terminal result or after an hour. Closing the bridge early or losing connectivity can leave copies in storage. Check the bucket if cleanup fails. Link expiry alone does not remove files.
 
 ## Animate and play
 
@@ -87,4 +111,6 @@ The browser app uses plain HTML, CSS and JavaScript. The workspace and backup fo
 
 With Node.js 22 or later, run `node --test` to test planning, editing, backups and the Seedance bridge. Tests use a simulated BytePlus service and require no paid calls. For live Qwen tests, start `Start-Rush.cmd --no-browser`, set `$env:RUSH_LIVE_TEST = "1"` in a separate PowerShell window and run the tests there. Run `node portable.js` to build **Rush.html**. Reopen the launcher to refresh its copy of the web files after editing.
 
-The optional bridge can also run via `node seedance-server.cjs` with `ARK_API_KEY` set in its environment. It implements the ModelArk [create](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) and [retrieve](https://docs.byteplus.com/en/docs/modelark/get-video-generation-task-api) endpoints for `dreamina-seedance-2-5-260628`. Keep this file and **Start-Seedance.cmd** alongside **Start-Rush.cmd** outside the web root. Only `seedance.js` runs in the browser. The local bridge limits input to 6 MiB and MP4 downloads to 256 MiB.
+The optional bridge can also run via `node seedance-server.cjs` with `ARK_API_KEY` set in its environment. It implements the ModelArk [create](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) and [retrieve](https://docs.byteplus.com/en/docs/modelark/get-video-generation-task-api) endpoints for `dreamina-seedance-2-5-260628`. Keep `seedance-server.cjs`, `seedance-storage.cjs`, `seedance-media.js` and **Start-Seedance.cmd** alongside **Start-Rush.cmd** outside the web root when distributing the portable build. The studio embeds the shared media checks. MP4 downloads are capped at 256 MiB.
+
+The launcher skips interactive key and bucket selection when `ARK_API_KEY` is set. To enable local video uploads via the environment, set `RUSH_TOS_BUCKET`, `RUSH_TOS_REGION`, `RUSH_TOS_ACCESS_KEY_ID` and `RUSH_TOS_SECRET_ACCESS_KEY`. For temporary credentials also set `RUSH_TOS_SESSION_TOKEN`. Keep credentials out of project files.

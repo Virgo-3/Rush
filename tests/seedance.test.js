@@ -38,7 +38,7 @@ test("requires a key and the local studio origin, including for preflight",async
   const preflight = await request("/tasks",null,{},"OPTIONS");
   assert.equal(preflight.status,204);
   assert.equal(preflight.headers.get("Access-Control-Allow-Origin"),origin);
-  assert.deepEqual(await (await request("/ready")).json(),{model});
+  assert.deepEqual(await (await request("/ready")).json(),{model,references:true,videoUpload:false});
   assert.equal(calls.length,0);
 });
 
@@ -55,7 +55,7 @@ test("submits only the requested prompt, settings and optional first frame",asyn
     assert.equal(call.redirect,"error");
     const content = [{type:"text",text:prompt.prompt}];
     if (ref) content.push({type:"image_url",image_url:{url:frame},role:"first_frame"});
-    assert.deepEqual(JSON.parse(call.body),{model,content,duration:6,ratio:"16:9",resolution:"720p",generate_audio:!!ref,output_format:"mp4"});
+    assert.deepEqual(JSON.parse(call.body),{model,content,duration:6,ratio:ref?"adaptive":"16:9",resolution:"720p",generate_audio:!!ref,output_format:"mp4"});
   }
   assert.equal(calls.length,2);
 });
@@ -63,7 +63,7 @@ test("submits only the requested prompt, settings and optional first frame",asyn
 test("rejects out-of-range jobs, remote references and malformed paths before contacting BytePlus",async t=>{
   const {request,calls} = await setup(t);
   for (const invalid of [{duration:3},{duration:31},{duration:4.1},{audio:"yes"},{prompt:"  "},
-    {prompt:"x".repeat(4001)},{frame:"https://example.com/secret.png"}]) {
+    {prompt:"x".repeat(4001)},{references:[]},{frame:"https://example.com/secret.png"}]) {
     assert.equal((await request("/tasks",{...prompt,...invalid})).status,400);
   }
   assert.equal((await request("/tasks",prompt,{"Content-Type":"text/plain"})).status,415);

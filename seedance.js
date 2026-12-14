@@ -28,12 +28,12 @@ function bindSeedance() {
     update();
   }
   async function bridge(path,body,signal) {
-    const video = path.endsWith("/video");
+    const video = path.endsWith("/video"), multipart = body instanceof FormData;
     const res = await fetch("http://127.0.0.1:49329"+path,{
       method:body ? "POST" : "GET",
-      headers:{"X-Rush":"seedance",...(body ? {"Content-Type":"application/json"} : {})},
-      body:body && JSON.stringify(body), redirect:"error", cache:"no-store", credentials:"omit",
-      signal:AbortSignal.any([AbortSignal.timeout(path==="/ready" ? 3000 : video ? 195000 : 70000),
+      headers:{"X-Rush":"seedance",...(body && !multipart ? {"Content-Type":"application/json"} : {})},
+      body:multipart ? body : body && JSON.stringify(body), redirect:"error", cache:"no-store", credentials:"omit",
+      signal:AbortSignal.any([AbortSignal.timeout(path==="/ready" ? 3000 : video ? 195000 : multipart ? 1500000 : body ? 195000 : 70000),
         ...(signal ? [signal] : [])])
     });
     if (!res.ok) throw Error((await res.json()).error || "The Seedance connection failed.");
@@ -47,89 +47,37 @@ function bindSeedance() {
     show(title,`<p>Run <b>Start-Rush.cmd</b>, then open <b>Start-Seedance.cmd</b> in the same folder. Enter your
       <a target="_blank" rel="noopener noreferrer" href="https://ai.byteplus.com/ark/region:ap-southeast-1/apikey">BytePlus ModelArk key</a>
       in the second window. Keep both windows open.</p>
-      <p>Use an account with Seedance 2.5 access. Generating a clip sends your direction and any chosen opening frame to BytePlus. Charges may apply. ${pricing}</p>
+      <p>Use an account with Seedance 2.5 access. Generating a clip sends your direction and your chosen files or links to BytePlus. Charges may apply. ${pricing}</p>
       ${localStudio ? `<button type="button" class="primary" id="seed-retry">Check connection</button>` :
         `<a href="http://127.0.0.1:49327/" target="_blank" rel="noopener noreferrer">Open the local studio</a>
         <small>Export a backup and import it there to move this project.</small>`}`);
     if (localStudio) $("#seed-retry").onclick = open;
   }
 
-  function compose() {
-    const source = scene();
-    const duration = Math.max(4,Math.min(30,Math.round(Motion.duration(source))));
-    const visual = source.layers.some(l=>assetFor(l).art || assetFor(l).files.some(f=>/^(video|image)\//.test(f.type)));
-    show(title,`<label>Direction<textarea name="prompt" rows="3" maxlength="4000" required>${esc(source.direction)}</textarea></label>
-      ${visual ? `<label class="row"><input type="checkbox" name="frame" checked>Use opening frame</label>
-        <canvas class="seed-media" id="seed-frame" width="1280" height="720"></canvas>` : ""}
-      <div class="seed-options">
-        <label><input type="number" name="duration" min="4" max="30" title="4–30 whole seconds" required value="${duration}">Seconds</label>
-        <label><input type="checkbox" name="audio" checked>Generate audio</label>
-      </div>
-      <p>720p · 16:9 · MP4<br><span id="seed-share"></span> <b>Charges apply.</b> ${pricing}</p>
-      <div class="row actions"><span class="spacer"></span><button type="button" data-action="close">Cancel</button>
-        <button type="button" class="primary" id="seed-send">Generate clip</button></div>`);
-    const form = $("dialog form"), fields = form.elements, send = $("#seed-send");
-    const canvas = $("#seed-frame");
-    let frame;
-    function sync() {
-      const checked = fields.frame?.checked;
-      if (canvas) canvas.hidden = !checked;
-      send.disabled = !!checked && !frame;
-      $("#seed-share").textContent = checked ? "Send this direction and the displayed frame to BytePlus." :
-        "Send only this direction to BytePlus.";
-    }
-    sync();
-    if (visual) {
-      fields.frame.onchange = sync;
-      const film = new SceneFilm(canvas,[source]);
-      const close = () => film.dispose();
-      dialog.addEventListener("close",close,{once:true});
-      film.prepare().then(()=>{
-        if (!form.isConnected || !dialog.open) return;
-        film.sync(0,false);
-        frame = canvas.toDataURL("image/png");
-        sync();
-      }).catch(()=>{
-        if (!form.isConnected || !dialog.open) return;
-        fields.frame.checked = false;
-        fields.frame.disabled = true;
-        $("#problem").textContent = "Opening frame unavailable. You can still use text alone.";
-        sync();
-      }).finally(()=>{
-        dialog.removeEventListener("close",close);
-        film.dispose();
+  async function submit(body,sourceInfo) {
+    if (submitting) return;
+    submitting = true;
+    update();
+    show(title,`<p role="status">Submitting your clip to BytePlus…</p>
+      <p>Keep this tab open until Rush receives a task ID.</p>`);
+    const sending = $("dialog form");
+    try {
+      await navigator.locks.request(storageKey,async()=>{
+        restore();
+        if (job) return;
+        const result = await bridge("/tasks",body);
+        job = {...sourceInfo,id:result.id};
+        try { localStorage.setItem(storageKey,JSON.stringify(job)); }
+        catch { notify("Keep this tab open until you save the clip."); }
       });
-    }
-    send.onclick = async () => {
-      if (submitting || !form.reportValidity()) return;
-      const prompt = fields.prompt.value.trim();
-      if (!prompt) return fields.prompt.focus();
-      const seconds = fields.duration.valueAsNumber;
-      const body = {prompt,duration:seconds,audio:fields.audio.checked,frame:fields.frame?.checked ? frame : undefined};
-      const sourceInfo = {prompt,duration:seconds,projectId:project().id,sceneId:source.id,name:source.name};
-      submitting = true;
-      update();
-      show(title,`<p role="status">Submitting your clip to BytePlus…</p>
-        <p>Keep this tab open until Rush receives a task ID.</p>`);
-      const sending = $("dialog form");
-      try {
-        await navigator.locks.request(storageKey,async()=>{
-          restore();
-          if (job) return;
-          const result = await bridge("/tasks",body);
-          job = {...sourceInfo,id:result.id};
-          try { localStorage.setItem(storageKey,JSON.stringify(job)); }
-          catch { notify("Keep this tab open until you save the clip."); }
-        });
-        if (sending.isConnected && dialog.open) monitor();
-        else notify("Seedance task submitted. Choose Check clip to follow it.");
-      } catch (e) {
-        const message = e.name === "Error" ? e.message :
-          "Submission unconfirmed. Check your BytePlus task history before generating again to avoid a second charge.";
-        if (sending.isConnected && dialog.open) show(title,`<p role="alert">${esc(message)}</p>`);
-        else notify(message);
-      } finally { submitting = false; update(); }
-    };
+      if (sending.isConnected && dialog.open) monitor();
+      else notify("Seedance task submitted. Choose Check clip to follow it.");
+    } catch (e) {
+      const message = e.name === "Error" ? e.message :
+        "Submission unconfirmed. Check your BytePlus task history before generating again to avoid a second charge.";
+      if (sending.isConnected && dialog.open) show(title,`<p role="alert">${esc(message)}</p>`);
+      else notify(message);
+    } finally { submitting = false; update(); }
   }
 
   function removeTask() {
@@ -234,16 +182,19 @@ function bindSeedance() {
     $("#seed-forget").onclick = ()=>{ release(); removeTask(); };
   }
 
+  async function connect() {
+    if (!localStudio) return null;
+    try { return await bridge("/ready"); }
+    catch { return null; }
+  }
   async function open() {
     if (clip) return review();
-    if (!localStudio) return setup();
     show(title,`<p role="status">Checking the local connection…</p>`);
     const panel = $("dialog form");
-    try { await bridge("/ready"); }
-    catch { if (panel.isConnected && dialog.open) setup(); return; }
+    const connection = await connect();
     if (!panel.isConnected || !dialog.open) return;
-    if (job) monitor();
-    else compose();
+    if (job) return connection ? monitor() : setup();
+    seedCompose(title,pricing,connection,connect,submit);
   }
   if (localStudio) restore();
   button.onclick = open;
