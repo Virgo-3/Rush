@@ -33,7 +33,7 @@
   --side: clamp(313px, 24vw, 432px);
   --gutter: clamp(29px, 3.2vw, 65px);
   /* Fit the scene and its controls in one view at 16:9. */
-  --composer-height: 164px;
+  --composer-height: 230px;
   --bottom: 3dvh;
   --scene-height: calc(100dvh - var(--header) - 1.65 * var(--title) - 2 * var(--space) - 4px - var(--composer-height) - var(--bottom));
   --page: min(92vw, 1850px, max(996px, var(--scene-height) * 16 / 9 + var(--side) + var(--gutter)));
@@ -363,7 +363,7 @@ article .square:hover { background: var(--hover); color: var(--ink); }
 
 /* Scene canvas and object controls */
 main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
-#editor { padding-bottom: 1.2dvh; }
+#editor { container-type: inline-size; padding-bottom: 1.2dvh; }
 #scenes {
   padding: 0 6px;
   min-width: 0;
@@ -393,7 +393,7 @@ main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
   align-items: center;
   border-radius: 9px;
 }
-#play { gap: 8px; min-width: 40px; height: 38px; font-variant-numeric: tabular-nums; }
+#play { gap: 8px; flex-shrink: 0; min-width: 40px; height: 38px; font-variant-numeric: tabular-nums; }
 #play .icon, #toggle-play .icon { fill: currentColor; width: 15px; height: 15px; }
 #toggle-play[aria-label=Pause] .icon { stroke-width: 4; }
 #config { gap: 9px; position: relative; padding-inline: 14px; }
@@ -457,14 +457,62 @@ input { accent-color: var(--blue); }
 .empty strong { font-size: 27px; transform-origin: center; }
 
 /* The direction area is a single editable surface. */
-#composer {
-  margin-top: calc(var(--space) + 4px);
-  padding: 17px 21px 15px;
+#composer, #inspiration {
   background: linear-gradient(130deg,var(--glaze),transparent 80%),var(--glass);
   border-radius: 14px;
   box-shadow: inset 0 1px var(--rim), 0 0 0 1px var(--edge), var(--panel-shadow);
   transition: box-shadow .2s;
 }
+#composer { margin-top: calc(var(--space) + 4px); padding: 17px 21px 15px; }
+#inspiration {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px 9px 21px;
+  min-height: 54px;
+}
+#inspiration-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 5px 0 0;
+  font: 600 14px/1.25 var(--display);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+#inspiration-title .icon { width: 15px; height: 15px; }
+#inspiration-list {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 3px;
+  max-height: 80px;
+  overflow-y: auto;
+  flex: 1;
+}
+#inspiration-list:empty { display: none; }
+#inspiration-list .chip { min-width: 0; max-width: min(100%,230px); }
+#inspiration-list .chip button:first-child { padding-inline: 9px 5px; gap: 7px; }
+#inspiration-list .chip .icon { flex-shrink: 0; color: var(--blue); }
+#inspiration-list [data-action=listen] .icon:last-child { width: 11px; fill: currentColor; }
+#inspiration-add {
+  color: var(--muted); padding: 0 7px; min-height: 34px;
+  font-size: 14px; font-weight: 400; gap: 8px;
+}
+#inspiration-list:empty ~ #inspiration-add { flex: 1; justify-content: space-between; }
+#inspiration-list:empty ~ #inspiration-library { order: 1; }
+#inspiration-list:not(:empty) ~ #inspiration-add span { display: none; }
+#inspiration-add .icon, #inspiration-library .icon { width: 18px; height: 18px; color: var(--blue); }
+#inspiration.ready, #inspiration.over { box-shadow: 0 0 0 2px var(--blue),var(--panel-shadow); }
+#inspiration.over { background: var(--sheet); }
+.reference-player :is(audio,video) { display: block; width: 100%; max-height: 60dvh; border-radius: 10px; }
+dialog:has(.reference-player) h2 { overflow-wrap: anywhere; }
+dialog:has(.reference-player video) { width: min(680px,94%); }
+.chip-art > .icon { color: white; }
+.empty button .icon { width: 16px; height: 16px; }
 #composer:has(#direction:focus) {
   box-shadow: 0 0 0 1px var(--blue), 0 0 0 4px var(--inset), var(--panel-shadow);
 }
@@ -550,7 +598,7 @@ input { accent-color: var(--blue); }
 #engine::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #engine.ready::before { background: #30ae88; }
 #undo-direction { color: var(--blue); }
-.mobile, .expanded aside, .expanded header, .expanded #composer, .expanded #config { display: none; }
+.mobile, .expanded aside, .expanded header, .expanded #composer, .expanded #inspiration, .expanded #config { display: none; }
 .expanded #workspace { width: 96vw; grid-template-columns: 1fr; height: 100%; }
 .expanded #editor { width: min(100%,(100dvh - 112px) * 16 / 9); margin: auto; padding-top: 1dvh; }
 
@@ -673,7 +721,7 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
 #problem:empty { display: none; }
 #toast {
   position: fixed;
-  bottom: 18px;
+  top: 15px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -698,13 +746,14 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
     --header: 68px;
     --title: 29px;
     --space: 12px;
-    --composer-height: 138px;
+    --composer-height: 195px;
   }
   #cards { --label-height: 32px; --gap: 11px; }
   .search { height: 37px; }
   nav { margin: 7px 0 13px; }
   nav button { min-height: 32px; }
   #composer { padding: 11px 16px; }
+  #inspiration { min-height: 47px; padding: 6px 10px 6px 16px; margin-top: 10px; }
   #composer .row { padding-top: 7px; }
   #direct { min-width: 129px; min-height: 36px; }
   #direction { margin-block: 5px; font-size: 15px; min-height: 42px; }
@@ -787,6 +836,14 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
   #controls { position: static; transform: none; max-width: 100%; margin-top: 11px; justify-content: center; }
   #frame { aspect-ratio: auto; }
   #composer { padding: 14px; }
+  #inspiration { padding: 8px 9px 8px 14px; gap: 4px; flex-wrap: wrap; }
+  #inspiration-title { font-size: 12px; gap: 5px; letter-spacing: .04em; }
+  #inspiration-add { font-size: 13px; padding-inline: 5px; }
+  #inspiration-list { order: 2; flex-basis: 100%; }
+  #inspiration-library { margin-left: auto; }
+  #inspiration-list:empty ~ #inspiration-add { justify-content: end; }
+  #inspiration-list .chip button { min-height: 34px; }
+  #inspiration-list .chip .square { min-width: 30px; }
   #composer .row { gap: 10px; }
   #chips { gap: 6px; }
   .chip button { gap: 5px; font-size: 13px; }
@@ -821,6 +878,24 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
   #scene-name { font-size: 16px; }
   #composer { padding: 10px; }
   #editor { padding-bottom: 3px; }
+}
+@container (min-width: 570px) and (max-width: 710px) {
+  #config span { display: none; }
+  #direct { min-width: 100px; padding-inline: 10px; }
+  #chips .chip button { gap: 5px; }
+  #chips .chip .square { min-width: 22px; }
+  #chips .chip-art { width: 21px; }
+}
+@container (max-width: 430px) {
+  #inspiration-list .chip:not(:only-child) { max-width: calc(50% - 4px); }
+  #inspiration-list .chip button:first-child { gap: 4px; padding-inline: 6px 2px; }
+  #inspiration-list [data-action=listen] .icon:last-child { display: none; }
+}
+@media (max-height: 710px) and (max-width: 520px) {
+  #direction { min-height: 70px; }
+  #composer { padding-block: 10px; }
+  #chips { flex-wrap: nowrap; }
+  #chips .chip { flex-shrink: 0; }
 }
 @container (max-width: 146px) {
   .asset-name:has(.long) .icon { display: none; }

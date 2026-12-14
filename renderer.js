@@ -15,25 +15,29 @@ class SceneFilm {
     this.index = -1;
     this.active = new Set();
   }
+  key(layer) {
+    return (layer.playMedia ? "play:" : "image:")+layer.assetId;
+  }
   async prepare({visualsOnly=false}={}) {
-    const ids = new Set(this.scenes.flatMap(s=>s.layers.map(l=>l.assetId)));
+    const layers = new Map(this.scenes.flatMap(s=>s.layers.map(l=>[this.key(l),l])));
     const image = async url => {
       const img = new Image();
       img.src = url;
       await img.decode();
       return img;
     };
-    const tasks = [...ids].map(async id => {
-      const a = assetById(id), item = {asset:a};
+    const tasks = [...layers].map(async ([id,layer]) => {
+      const a = assetFor(layer), item = {asset:a};
       this.assets.set(id,item);
-      const visual = a.files.find(f=>!f.type.startsWith("audio/"));
-      const audio = a.files.find(f=>f.type.startsWith("audio/"));
+      const playback = layer.playMedia && !visualsOnly;
+      const visual = playback ? a.files.find(f=>!f.type.startsWith("audio/")) : Rush.imageFile(a);
+      const audio = playback && a.files.find(f=>f.type.startsWith("audio/"));
       try {
         if (a.art) item.image = await image(Artwork[a.art]);
         else if (visual?.type.startsWith("image/")) item.image = await image(await urlFor(visual.id));
         else if (visual) item.image = item.video = await this.loadClip("video",visual);
         if (a.art === "fire") item.logs = await image(Artwork.logs);
-        if (audio && !visualsOnly) item.audio = await this.loadClip("audio",audio);
+        if (audio) item.audio = await this.loadClip("audio",audio);
       } catch {
         throw Error(`Can’t play media for ${a.name}. Check its attachments and browser support.`);
       }
@@ -69,7 +73,7 @@ class SceneFilm {
       this.active.clear();
       this.index = index;
       for (const l of this.scenes[index].layers) {
-        const entry = this.assets.get(l.assetId);
+        const entry = this.assets.get(this.key(l));
         if (entry.video) this.active.add(entry.video);
         if (entry.audio) this.active.add(entry.audio);
       }
@@ -99,7 +103,7 @@ class SceneFilm {
     ctx.scale(camera.zoom,camera.zoom);
     ctx.translate(-w/2,-h/2);
     for (const layer of s.layers) {
-      const {asset,image,logs} = this.assets.get(layer.assetId);
+      const {asset,image,logs} = this.assets.get(this.key(layer));
       if (!image) continue;
       const iw = image.videoWidth || image.naturalWidth, ih = image.videoHeight || image.naturalHeight;
       if (!iw || !ih) continue;

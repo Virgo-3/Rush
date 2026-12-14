@@ -171,7 +171,7 @@ function player(f) {
 function editAsset(existing, config = false) {
   const a = existing || { id:Rush.uid(), kind:config?"configuration":"object", notes:"", files:[] };
   const group = a.kind === "configuration";
-  const layers = existing ? a.layers : scene().layers;
+  const layers = existing ? a.layers : scene().layers.filter(l=>Rush.hasImage(assetFor(l)));
   const kinds = [["object","Object"],["environment","Environment"]];
   const media = a.files.map((f,i)=>`<div class="attachment">${player(f)}
     <label class="row"><input type="checkbox" name="remove-${i}">Remove ${esc(f.name)}</label></div>`).join("");
@@ -185,7 +185,7 @@ function editAsset(existing, config = false) {
       `${media}
        <label>Attach images, audio or video
        <input name="files" type="file" multiple accept="image/*,audio/*,video/*"></label>
-       <small>${a.art?"The original artwork stays on the canvas.":"The first image or video appears on the canvas."} Play attachments here.</small>`}
+       <small>${a.art?"The original artwork stays on the canvas.":"The first image appears on the canvas."} Add audio or video to Inspiration.</small>`}
     ${existing ? `<button type="button" id="delete-asset" class="danger-link" ${locks.length?"disabled":""}>${icon("trash")}Delete from library</button>
       ${locks.length?`<small>In use by ${locks.length} scene(s) or configuration(s). Remove all uses before deleting.</small>`:""}`:""}
     `,existing?"Save changes":group?"Save configuration":"Add asset",form=>{
@@ -201,8 +201,9 @@ function editAsset(existing, config = false) {
       if (group) item.layers = Rush.copyLayers(layers);
       item.files = a.files.filter((f,i)=>{
         if (!form.has("remove-"+i)) return true;
+        if (locks.some(s=>s.references?.some(r=>r.fileId===f.id)))
+          throw Error("Remove "+f.name+" from Inspiration in the scenes using it first.");
         drop.push(f.id);
-        release(f.id);
         return false;
       });
       for (const f of files) {
@@ -210,6 +211,9 @@ function editAsset(existing, config = false) {
         add.set(id, f);
         item.files.push({id, name:f.name, type:f.type, size:f.size});
       }
+      if (existing && Rush.hasImage(a) && !Rush.hasImage(item) && locks.some(s=>s.layers.some(l=>l.assetId===a.id)))
+        throw Error("Keep an image on this asset while it is used in a scene or configuration.");
+      drop.forEach(release);
       if (existing) Object.assign(a,item);
       else {
         state.assets.unshift(item);
@@ -259,12 +263,9 @@ async function still() {
   const ctx = canvas.getContext("2d");
   for (const l of scene().layers) {
     const a = assetFor(l);
-    const file = a.files.find(f=>!f.type.startsWith("audio/"));
+    const file = Rush.imageFile(a);
     if (!a.art && !file) continue;
     const image = new Image();
-    if (!a.art && file.type.startsWith("video/")) {
-      throw Error("Still export supports images only. Use a project backup to include video.");
-    }
     image.src = a.art ? Artwork[a.art] : await urlFor(file.id);
     await image.decode();
     const env = a.kind === "environment";
@@ -281,7 +282,7 @@ function exportDialog() {
     <label class="option"><input type="radio" name="mode" value="full">
       <span>Workspace backup · .rush<small>All projects, library assets, configurations and media.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="scene-video">
-      <span>Scene video · .webm<small>720p · ${timecode(Motion.duration(scene()))} · Includes clip audio.</small></span></label>
+      <span>Scene video · .webm<small>720p · ${timecode(Motion.duration(scene()))} · Includes playback audio. Inspiration stays separate.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="project-video">
       <span>Project video · .webm<small>All scenes in order · ${timecode(project().scenes.reduce((t,s)=>t+Motion.duration(s),0))} · Records in real time.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="png">
@@ -311,7 +312,7 @@ async function boot() {
   document.querySelectorAll("[data-icon]").forEach(el=>el.outerHTML=icon(el.dataset.icon));
   try {
     const stored = await StorageDB.open();
-    state = stored ? Rush.validate(stored) : Rush.demo();
+    state = stored ? Rush.upgradeScenes(Rush.validate(stored)) : Rush.demo();
     if (!stored) persist();
   } catch {
     onlineStorage = false;
@@ -356,6 +357,7 @@ async function boot() {
     else document.body.classList.remove("browsing");
   });
   bindStage();
+  bindInspiration();
   bindDirection();
   bindSeedance();
   status();

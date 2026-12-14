@@ -37,7 +37,7 @@ function confirmSeedScene(connect,submit,pricing) {
       <label>Seconds<input type="number" name="duration" min="4" max="30" required value="${seconds}"></label>
       <label><input type="checkbox" name="audio" checked>Generate audio</label>
     </div>
-    ${files.length ? `<fieldset><legend>Send original files with the scene</legend>
+    ${files.length ? `<fieldset><legend>Include full files in this generation</legend>
       ${files.map(({file,active},i)=>`<label><input type="checkbox" data-file="${i}" ${active?"checked":""}>${esc(file.name)}</label>`).join("")}
       </fieldset>` : ""}
     <label>Hosted video <textarea rows="1" name="links" autocomplete="off" spellcheck="false" placeholder="HTTPS link or asset:// ID, one per line"></textarea></label>
@@ -89,7 +89,7 @@ function confirmSeedScene(connect,submit,pricing) {
     } else if (!connection || (plan.mode==="references" && !connection.references) || (upload && !connection.videoUpload)) {
       notice.innerHTML = !connection ? `Run <b>Start-Seedance.cmd</b> and enter your <a target="_blank" rel="noopener noreferrer" href="https://ai.byteplus.com/ark/region:ap-southeast-1/apikey">ModelArk key</a>.` :
         !connection.references ? "Restart the updated Start-Seedance.cmd to use references." :
-        "Set up a private TOS bucket in Start-Seedance.cmd or uncheck the video file in settings to use only its image.";
+        "Set up a private TOS bucket in Start-Seedance.cmd or uncheck the video in settings to leave it out.";
       send.disabled = false;
       send.textContent = "Reconnect";
     } else {
@@ -280,13 +280,13 @@ function bindSeedance() {
     const name = `${job.name} · Seedance`;
     show(title,`<video class="seed-media" controls playsinline></video>
       <p class="direction-note">${esc(job.prompt)}</p>
-      <p class="direction-note">Add this clip to <b>${esc(p.name)}</b> as a new scene and a reusable environment. The original layers stay editable.</p>
+      <p class="direction-note">Save a playable scene in <b>${esc(p.name)}</b>. You can reuse the clip from Environments as inspiration for another shot.</p>
       <div class="row"><button type="button" id="seed-forget">Forget clip</button><span class="spacer"></span>
         <button type="button" id="seed-download" class="outlined">${icon("download")}Download MP4</button></div>`,
       "Add as new scene",async()=>{
         const file = {id:Rush.uid(),type:clip.type,name:name+".mp4",size:clip.size};
         const asset = {id:Rush.uid(),kind:"environment",name,klass:"Video",category:"Seedance",type:"Generated clip",notes:"",files:[file]};
-        const next = Rush.scene(name,Rush.addAsset([asset],[],asset));
+        const next = Rush.resultScene(name,asset);
         next.duration = job.duration;
         next.direction = job.prompt;
         const index = p.scenes.findIndex(item=>item.id === job.sceneId);

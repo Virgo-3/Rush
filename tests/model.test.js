@@ -45,6 +45,68 @@ test("isolated project export omits unused assets and other projects",()=>{
   assert.ok(sub.assets.every(a => Rush.uses(sub,a.id).length));
   assert.ok(!sub.assets.some(a=>a.art==="guitar"));
 });
+function mediaFixture() {
+  const state = Rush.demo(), s = state.projects[0].scenes[0];
+  const clip = {id:Rush.uid(),type:"video/mp4",name:"motion.mp4",size:3};
+  const a = {id:Rush.uid(),name:"Motion",kind:"object",klass:"",category:"",type:"",notes:"",files:[clip]};
+  state.assets.push(a);
+  return {state,s,a,clip,ref:{assetId:a.id,fileId:clip.id}};
+}
+test("inspiration survives a project backup, remaps both IDs and stays local to the scene",async()=>{
+  const {state,s,a,clip,ref} = mediaFixture();
+  s.references.push(ref);
+  const second = state.projects[0].scenes[1];
+  assert.deepEqual(second.references,[]);
+  assert.deepEqual(Rush.uses(state,a.id),[s]);
+  const media = new Blob(["123"],{type:clip.type});
+  const backup = await Rush.archive(Rush.projectOnly(state),id=>id===clip.id && media);
+  const {data,files} = await Rush.unpack(backup);
+  Rush.validate(data);
+  const [copy] = data.projects[0].scenes[0].references;
+  assert.notEqual(copy.assetId,a.id);
+  assert.notEqual(copy.fileId,clip.id);
+  assert.equal(Rush.referenceFile(copy,r=>data.assets.find(asset=>asset.id===r.assetId)).name,clip.name);
+  assert.equal(await files.get(copy.fileId).text(),"123");
+  s.references.pop();
+  assert.deepEqual(Rush.uses(state,a.id),[]);
+  assert.ok(!Rush.projectOnly(state).assets.includes(a));
+});
+test("backups reject mismatched, duplicate and non-clip references",()=>{
+  const {state,s,clip,ref} = mediaFixture();
+  for (const refs of [null,[ref,ref],[{...ref,fileId:"missing"}],[{...ref,assetId:state.assets[0].id}]]) {
+    s.references = refs;
+    assert.throws(()=>Rush.validate(state),/Invalid/);
+  }
+  s.references = [ref];
+  clip.type = "image/png";
+  assert.throws(()=>Rush.validate(state),/Invalid/);
+});
+test("audio and video cannot become new spatial layers, including through a configuration",()=>{
+  const {state,s,a} = mediaFixture();
+  const old = Rush.resultScene("Output",a);
+  assert.ok(old.layers[0].playMedia);
+  assert.deepEqual(old.references,[]);
+  assert.deepEqual(Rush.addAsset(state.assets,s.layers,a),s.layers);
+  const group = state.assets.find(item=>item.kind==="configuration");
+  group.layers.push(...old.layers);
+  assert.ok(Rush.addAsset(state.assets,[],group).every(l=>l.assetId!==a.id));
+});
+test("legacy scenes retain playback and list previously active clips exactly once",async()=>{
+  const {state,s,a,ref} = mediaFixture();
+  delete s.references;
+  const track = {id:Rush.uid(),type:"audio/wav",name:"track.wav",size:3};
+  a.files.push(track,{...track,id:Rush.uid(),name:"unused.wav"});
+  const old = {...s.layers[1],assetId:a.id,id:Rush.uid()};
+  s.layers.push(old,...Rush.copyLayers([old]));
+  const {data} = await Rush.unpack(await Rush.archive(state,()=>new Blob(["123"])));
+  assert.equal(data.projects[0].scenes[0].references.length,2);
+  Rush.upgradeScenes(state);
+  assert.deepEqual(s.references,[ref,{assetId:a.id,fileId:track.id}]);
+  assert.ok(s.layers.slice(-2).every(l=>l.playMedia));
+  s.references = [];
+  Rush.upgradeScenes(state);
+  assert.deepEqual(s.references,[]);
+});
 test("backup preserves binary media, Unicode and links without ID collisions",async()=>{
   const state = Rush.demo();
   const a = state.assets[0];

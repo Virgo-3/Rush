@@ -12,7 +12,7 @@ const Rush = (motion => {
     guitar: ["Acoustic guitar", "Instruments", "Strings", "Acoustic guitar", 12],
     pack: ["Trail pack", "Equipment", "Bags", "Backpack", 10],
   };
-  const scene = (name, layers = []) => ({ id: uid(), name, layers, direction: "" });
+  const scene = (name, layers = []) => ({ id: uid(), name, layers, references: [], direction: "" });
   function project(name, first = scene("Scene 01")) {
     return { id: uid(), name, scenes: [first], current: first.id };
   }
@@ -46,11 +46,45 @@ const Rush = (motion => {
     return { assets, projects: [p], current: p.id, revision: 0 };
   }
 
+  const imageFile = a => a.files.find(f => f.type.startsWith("image/"));
+  const hasImage = a => Boolean(a.art || imageFile(a));
+  const isClip = f => /^(audio|video)\//.test(f.type);
+  const clipsOnly = a => !hasImage(a) && a.files.some(isClip);
+  const referenceFile = (ref,resolve) => resolve(ref).files.find(f => f.id === ref.fileId);
+
+  // Keep playback of finished shots and older projects separate from the image
+  // layout. Only explicit references are eligible for generation.
+  function resultScene(name,asset) {
+    return scene(name,[{...layer(asset),playMedia:true}]);
+  }
+  function upgradeScenes(state) {
+    const byId = new Map(state.assets.map(a=>[a.id,a]));
+    for (const p of state.projects) for (const s of p.scenes) {
+      if (s.references !== undefined) continue;
+      s.references = [];
+      for (const l of s.layers) {
+        const a = byId.get(l.assetId);
+        const visual = !a.art && a.files.find(f=>!f.type.startsWith("audio/"));
+        const sound = a.files.find(f=>f.type.startsWith("audio/"));
+        for (const f of a.files) {
+          if (!isClip(f) || (f !== visual && f !== sound)) continue;
+          l.playMedia = true;
+          if (!s.references.some(r=>r.fileId===f.id)) s.references.push({assetId:a.id,fileId:f.id});
+        }
+      }
+    }
+    return state;
+  }
+
   function addAsset(assets, layers, asset) {
+    if (clipsOnly(asset)) return [...layers];
     const additions = asset.kind === "configuration" ? copyLayers(asset.layers) : [layer(asset)];
+    const clips = new Set(assets.filter(clipsOnly).map(a=>a.id));
     const backgrounds = new Set(assets.filter(a => a.kind === "environment").map(a => a.id));
     const result = [...layers];
     for (const entry of additions) {
+      if (clips.has(entry.assetId)) continue;
+      delete entry.playMedia;
       if (backgrounds.has(entry.assetId)) {
         if (backgrounds.has(result[0]?.assetId)) result.shift();
         result.unshift(entry);
@@ -64,12 +98,14 @@ const Rush = (motion => {
   function uses(state, assetId) {
     return [...state.assets.filter(a => a.kind === "configuration"),
             ...state.projects.flatMap(p => p.scenes)]
-      .filter(s => s.layers.some(l => l.assetId === assetId));
+      .filter(s => s.layers.some(l => l.assetId === assetId) ||
+        s.references?.some(r => r.assetId === assetId));
   }
 
   function projectOnly(state) {
     const p = state.projects.find(p => p.id === state.current);
     const used = new Set(p.scenes.flatMap(s => s.layers.map(l => l.assetId)));
+    for (const s of p.scenes) for (const ref of s.references || []) used.add(ref.assetId);
     return { ...state, projects: [p], assets: state.assets.filter(a => used.has(a.id)) };
   }
 
@@ -98,6 +134,7 @@ const Rush = (motion => {
       layers.forEach((l, i) => {
         const kind = byId.get(l.assetId)?.kind;
         check(kind === "object" || (kind === "environment" && i === 0));
+        check(l.playMedia === undefined || typeof l.playMedia === "boolean");
         check(motion.valid(l.motion) && (kind === "object" || !l.motion?.length));
         check([l.x, l.y, l.width].every(n => Number.isFinite(n) && n >= 0 && n <= 100) && l.width >= 1);
       });
@@ -115,6 +152,15 @@ const Rush = (motion => {
       check(named(p.name) && ids(p.scenes).has(p.current));
       for (const s of p.scenes) {
         check(named(s.name) && string(s.direction));
+        if (s.references !== undefined) {
+          check(Array.isArray(s.references));
+          const seen = new Set();
+          for (const ref of s.references) {
+            check(byId.get(ref?.assetId)?.files.some(f=>f.id===ref.fileId && isClip(f)));
+            check(!seen.has(ref.fileId));
+            seen.add(ref.fileId);
+          }
+        }
         check((s.duration === undefined || motion.validTime(s.duration)) && motion.valid(s.camera,true));
         validateLayers(s.layers);
       }
@@ -148,6 +194,7 @@ const Rush = (motion => {
     const data = validate(JSON.parse(await blob.slice(start, offset).text()));
     // Always import a copy. Never overwrite existing IDs, even on a second import.
     const ids = new Map(data.assets.map(a => [a.id, uid()]));
+    const fileIds = new Map();
     const files = new Map();
     function remap(layers) {
       for (const l of layers) {
@@ -159,7 +206,9 @@ const Rush = (motion => {
       a.id = ids.get(a.id);
       if (a.kind === "configuration") remap(a.layers);
       for (const f of a.files) {
+        const oldId = f.id;
         f.id = uid();
+        fileIds.set(oldId,f.id);
         files.set(f.id, blob.slice(offset, offset + f.size, f.type));
         offset += f.size;
       }
@@ -174,12 +223,17 @@ const Rush = (motion => {
         s.id = uid();
         if (current) p.current = s.id;
         remap(s.layers);
+        for (const ref of s.references || []) {
+          ref.assetId = ids.get(ref.assetId);
+          ref.fileId = fileIds.get(ref.fileId);
+        }
       }
     }
-    return { data, files };
+    return { data:upgradeScenes(data), files };
   }
 
   return { uid, kinds, scene, project, demo, addAsset, copyLayers, uses, projectOnly,
+    imageFile, hasImage, isClip, clipsOnly, referenceFile, resultScene, upgradeScenes,
     mediaTypes, validate, archive, unpack };
 })(typeof module === "undefined" ? Motion : require("./motion.js"));
 if (typeof module !== "undefined") module.exports = Rush;

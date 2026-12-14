@@ -33,22 +33,39 @@ test("artwork and composed photos send the stage as first frame without original
   assert.deepEqual(placed.files,[{file:photo,active:false}]);
 });
 
-test("only active scene clips are selected, once per repeated asset, in layer order",()=>{
-  const actor = {assetId:"actor",asset:{files:[photo,voice,clip,hidden]}};
-  const camera = {assetId:"camera",asset:{files:[clip,photo]}};
-  const {visual,files} = seedSceneInputs({layers:[actor,camera,actor]},resolve);
+test("only images form the stage, even when library assets include other attachments",()=>{
+  const actor = {assetId:"actor",asset:{files:[clip,photo,voice,hidden]}};
+  const source = {layers:[actor,actor],references:[]};
+  const result = seedSceneInputs(source,resolve);
+  assert.equal(result.visual,true);
+  assert.deepEqual(result.files,[{file:photo,active:false}]);
+  assert.equal(seedPlan("Follow.",result.visual,[],[]).mode,"frame");
+  assert.equal(seedSceneInputs({layers:[{asset:{files:[clip,voice]}}]},resolve).visual,false);
+});
+
+test("references work independently of layers and follow the user's selection order",()=>{
+  const source = {layers:[{assetId:"actor"}],references:[
+    {assetId:"camera",fileId:clip.id},{assetId:"actor",fileId:voice.id}
+  ]};
+  const assets = {actor:{files:[photo,voice,hidden]},camera:{files:[clip]}};
+  const read = ()=>seedSceneInputs(source,r=>assets[r.assetId]);
+  const {visual,files} = read();
   assert.equal(visual,true);
-  assert.equal(files.length,6);
+  assert.equal(files.length,3);
   const chosen = files.filter(f=>f.active).map(f=>f.file);
-  assert.deepEqual(chosen,[voice,clip]);
+  assert.deepEqual(chosen,[clip,voice]);
   const plan = seedPlan("Follow the actor.",visual,chosen,[]);
   assert.equal(plan.mode,"references");
   assert.match(plan.text,/^Follow the actor\.\nUse @image1/);
-  assert.equal(seedPlan("Follow the actor.",visual,[],[]).mode,"frame");
+  source.references.splice(1,1);
+  assert.deepEqual(read().files.filter(f=>f.active).map(f=>f.file),[clip]);
+  source.layers = [];
+  assert.deepEqual(read(), {visual:false,files:[{file:clip,active:true}]});
 });
 
 test("audio alone never creates a blank layout, hosted video can guide a shot",()=>{
-  const {visual,files} = seedSceneInputs({layers:[{asset:{files:[voice]}}]},resolve);
+  const source = {layers:[],references:[{assetId:"voice",fileId:voice.id}]};
+  const {visual,files} = seedSceneInputs(source,()=>({files:[voice]}));
   assert.equal(visual,false);
   assert.equal(files[0].active,true);
   const plan = seedPlan("Dance.",visual,[voice],[]);

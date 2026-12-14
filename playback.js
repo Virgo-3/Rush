@@ -162,7 +162,7 @@ async function exportMovie(all) {
     <button type="button" data-action="close">Cancel</button>`);
   const film = new SceneFilm($("#movie"),scenes);
   const signal = film.controller.signal;
-  const audio = scenes.some(s => s.layers.some(l=>assetFor(l).files.some(f=>/^(audio|video)\//.test(f.type)))) ?
+  const audio = scenes.some(s => s.layers.some(l=>l.playMedia && assetFor(l).files.some(Rush.isClip))) ?
     new AudioContext() : null;
   let recorder, stream, frame;
   const visibility = () => { if (document.hidden) fail("Export paused by the browser. Keep the tab visible and try again."); };

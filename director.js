@@ -17,6 +17,7 @@ const Director = ((core,motion) => {
     const list = [];
     let budget = 2400;
     for (const {a} of assets.map(a => ({a, score: score(a)})).sort((a,b) => b.score - a.score)) {
+      if (core.clipsOnly(a)) continue;
       const base = a.name.trim().slice(0,80);
       let label = base;
       for (let i = 2; labels.has(label); i++) label = `${base} (${i})`;

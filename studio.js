@@ -136,7 +136,7 @@ function loadMedia(container) {
 }
 function visual(a) {
   if (a.art) return `<img alt="" src="${Artwork[a.art]}" draggable="false">`;
-  const file = a.files.find(f => !f.type.startsWith("audio/"));
+  const file = Rush.imageFile(a) || a.files.find(f=>f.type.startsWith("video/"));
   if (!file) return icon(a.files.length ? "audio" : kindIcons[a.kind]);
   const source = `data-media="${esc(file.id)}"`;
   return file.type.startsWith("image/") ? `<img alt="" ${source} draggable="false">` :
@@ -145,6 +145,7 @@ function visual(a) {
 function layersHTML(layers, edit) {
   return layers.map(l => {
     const a = assetFor(l);
+    if (!Rush.hasImage(a)) return "";
     const label = esc(a.name);
     const style = a.kind === "environment" ? "" : `left:${l.x}%;top:${l.y}%;width:${l.width}%`;
     const element = edit ? "button" : "span";
@@ -165,10 +166,13 @@ function library() {
   $("#reset").hidden = !Object.values(filters).some(Boolean);
   document.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === category));
   $("#cards").innerHTML = filtered.map(a => {
-    const used = scene().layers.some(l => l.assetId === a.id);
+    const used = scene().layers.some(l => l.assetId === a.id) || scene().references.some(r=>r.assetId===a.id);
     const caption = a.type || kindNames[a.kind];
-    return `<article data-id="${a.id}">
-      <button class="card" title="${esc(caption)} · Add ${esc(a.name)} to scene" aria-label="Add ${esc(a.name)} to scene">
+    const clips = a.files.some(Rush.isClip);
+    const label = "Add "+a.name+" to "+(Rush.clipsOnly(a)?"Inspiration":"scene");
+    const hint = clips ? " · Drag to Inspiration" : "";
+    return `<article data-id="${esc(a.id)}">
+      <button class="card" draggable="${clips}" title="${esc(caption+" · "+label+hint)}" aria-label="${esc(label)}">
         <span class="thumb ${a.kind} ${a.art || ""} ${used?"used":""}">
           ${thumb(a)}
           ${used?`<span class="check">${icon("check")}</span>`:""}
@@ -203,26 +207,30 @@ function render() {
   $("#number").textContent = "Scene " + String(p.scenes.indexOf(s)+1).padStart(2,"0");
   $("#scene-name").hidden = s.name === $("#number").textContent;
   $("#direction").value = s.direction;
-  $("#config").disabled = !s.layers.length;
+  $("#config").disabled = !s.layers.some(l=>Rush.hasImage(assetFor(l)));
   $("#runtime").textContent = "Play · "+Number(Motion.duration(s).toFixed(2))+"s";
-  $("#stage").innerHTML = layersHTML(s.layers,true) || `<div class="empty">${icon("clapper")}<strong>Start your scene</strong><span>Choose an asset from the library or write a direction below.</span></div>`;
+  const recorded = s.layers.some(l=>l.playMedia);
+  $("#stage").innerHTML = layersHTML(s.layers,true) || (recorded ?
+    `<div class="empty">${icon("clapper")}<strong>Saved media</strong><button class="outlined" data-play>${icon("play")}Play scene</button></div>` :
+    `<div class="empty">${icon("picture")}<strong>Start your scene</strong><span>Choose an image from the library or write a direction below.</span></div>`);
   $("#chips").innerHTML = s.layers.map(l => {
     const a = assetFor(l);
     return `<div class="chip" data-id="${l.id}">
-      <button data-action="pick" title="Select ${esc(a.name)}">
-        <span class="chip-art ${a.art || ""}">${visual(a)}</span><span>${esc(a.name)}</span>
+      <button data-action="pick" title="${Rush.hasImage(a)?"Select":"View"} ${esc(a.name)}">
+        <span class="chip-art ${a.art || ""}">${Rush.hasImage(a)?visual(a):icon(l.playMedia?"play":"box")}</span><span>${esc(a.name)}</span>
       </button>${tool("remove","x","Remove "+a.name)}</div>`;
   }).join("");
   lightWorkspace();
   loadMedia($("#stage"));
   loadMedia($("#chips"));
+  renderInspiration();
   library();
   select(activeLayer);
 }
 function select(id) {
   activeLayer = id;
   const l = selected();
-  document.querySelectorAll(".layer,.chip").forEach(node =>
+  document.querySelectorAll("#stage .layer,#chips .chip").forEach(node =>
     node.classList.toggle("active",node.dataset.id === id));
   const bar = $("#controls");
   bar.hidden = !l;
@@ -242,9 +250,10 @@ function changed(id, additions, deletions) {
 }
 function addToScene(asset) {
   const s = scene();
+  if (Rush.clipsOnly(asset)) return addLibraryClips(asset);
   s.layers = Rush.addAsset(state.assets,s.layers,asset);
   document.body.classList.remove("browsing");
-  changed(asset.kind === "object" ? s.layers.at(-1).id : undefined);
+  changed(asset.kind === "object" && Rush.hasImage(asset) ? s.layers.at(-1).id : undefined);
   if (asset.kind === "configuration") notify("Configuration added as editable layers");
 }
 function action(key, id) {
@@ -253,7 +262,7 @@ function action(key, id) {
   const i = list.findIndex(l => l.id === id);
   if (i < 0) return;
   const l = list[i];
-  if (key === "edit") return editAsset(assetFor(l));
+  if (key === "edit" || (key==="pick" && !Rush.hasImage(assetFor(l)))) return editAsset(assetFor(l));
   if (key === "pick") return select(id === activeLayer ? undefined : id);
   if (key === "close") return select();
   if (key === "remove") {
@@ -303,6 +312,7 @@ function bindStage() {
     }
   };
   stage.onclick = e => {
+    if (e.target.closest("[data-play]")) return playback();
     if (e.detail === 0 && e.target.closest(".layer")) select(e.target.closest(".layer").dataset.id);
   };
   stage.onkeydown = e => {

@@ -39,6 +39,7 @@ function applyDirection(proposal, asNew, direction) {
   if (asNew) {
     next = Rush.scene("Scene " + String(p.scenes.length+1).padStart(2,"0"),Rush.copyLayers(proposal.layers));
     Object.assign(next,properties);
+    next.references = structuredClone(s.references);
     p.scenes.splice(p.scenes.indexOf(s)+1,0,next);
     p.current = next.id;
   } else {
@@ -96,7 +97,7 @@ async function previewDirection(example) {
     }
     if (!active()) return;
     const engine = ai ? "Local AI · Qwen" : localStudio ? "AI unavailable · Basic commands" : "Basic commands";
-    const moving = Motion.animated(proposal) || proposal.layers.some(l => assetFor(l).files.some(f=>/^(video|audio)\//.test(f.type)));
+    const moving = Motion.animated(proposal) || proposal.layers.some(l => l.playMedia);
     show("Scene preview",`
       ${example ? `<p class="direction-note">${esc(example)}</p>` : ""}
       ${moving ? playerHTML() : `<div class="proposal">${layersHTML(proposal.layers,false)}</div>`}

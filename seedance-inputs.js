@@ -1,8 +1,10 @@
 "use strict";
 const sceneMedia = typeof module !== "undefined" ? require("./seedance-media.js") : SeedMedia;
 
-// Follow playback's first visual and first audio rule. Repeated layers stay in
-// the layout, but a clip is only attached once. An unused library item is never read.
+const sceneModel = typeof module !== "undefined" ? require("./model.js") : Rush;
+
+// The stage contributes only its image composition. Extra original images are
+// opt-in. The Inspiration list is the sole source of local audio and video.
 function seedSceneInputs(source,resolve) {
   const files = [], seen = new Set();
   let visual = false;
@@ -10,13 +12,14 @@ function seedSceneInputs(source,resolve) {
     if (seen.has(layer.assetId)) continue;
     seen.add(layer.assetId);
     const asset = resolve(layer);
-    const picture = !asset.art && asset.files.find(f=>!f.type.startsWith("audio/"));
-    const sound = asset.files.find(f=>f.type.startsWith("audio/"));
-    if (picture || asset.art) visual = true;
+    if (sceneModel.hasImage(asset)) visual = true;
     for (const file of asset.files) {
-      const active = file===sound || (file===picture && file.type.startsWith("video/"));
-      files.push({file,active});
+      if (file.type.startsWith("image/")) files.push({file,active:false});
     }
+  }
+  for (const ref of source.references || []) {
+    const file = sceneModel.referenceFile(ref,resolve);
+    files.push({file,active:true});
   }
   return {visual,files};
 }

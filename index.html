@@ -24,6 +24,7 @@
   <script defer src="playback.js"></script>
   <script defer src="direction-ui.js"></script>
   <script defer src="seedance-media.js"></script>
+  <script defer src="inspiration.js"></script>
   <script defer src="seedance-inputs.js"></script>
   <script defer src="seedance.js"></script>
   <script defer src="dialogs.js"></script>
@@ -137,6 +138,15 @@
           </div>
           <div id="seed-confirm" hidden></div>
         </div>
+        <section id="inspiration" aria-labelledby="inspiration-title">
+          <h3 id="inspiration-title"><i data-icon="audio"></i>Inspiration</h3>
+          <div id="inspiration-list" aria-live="polite"></div>
+          <button id="inspiration-library" class="square" aria-label="Choose audio or video from Library" title="Choose from Library" hidden><i data-icon="library"></i></button>
+          <button id="inspiration-add" aria-label="Add audio or video to Inspiration" title="Add MP3, WAV, MP4 or MOV">
+            <span>Drop audio or video</span><i data-icon="plus"></i>
+          </button>
+          <input type="file" id="inspiration-files" accept=".mp3,.wav,.mp4,.mov,audio/mpeg,audio/wav,video/mp4,video/quicktime" multiple hidden>
+        </section>
       </section>
     </main>
   </div>
