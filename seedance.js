@@ -9,7 +9,7 @@ function dismissSeedConfirmation() {
   return true;
 }
 
-// One inline cost check. Only checked references leave the studio on Confirm.
+// One inline cost check. Direction and layout remain visible in the editor.
 function confirmSeedScene(connect,submit,pricing) {
   const source = scene(), revision = state.revision;
   const prompt = source.direction.trim();
@@ -17,7 +17,7 @@ function confirmSeedScene(connect,submit,pricing) {
     $("#direction").focus();
     return notify(prompt ? "Shorten the scene direction to 4,000 characters." : "Write a scene direction first.");
   }
-  const {concept,files} = seedSceneInputs(source,assetFor);
+  const {visual,files} = seedSceneInputs(source,assetFor);
   const seconds = Math.max(4,Math.min(30,Math.round(Motion.duration(source))));
   const box = $("#seed-confirm");
   $("#toast").hidden = true;
@@ -37,9 +37,8 @@ function confirmSeedScene(connect,submit,pricing) {
       <label>Seconds<input type="number" name="duration" min="4" max="30" required value="${seconds}"></label>
       <label><input type="checkbox" name="audio" checked>Generate audio</label>
     </div>
-    ${files.length ? `<fieldset><legend>References to send</legend>
-      ${files.map(({name,kind,active,inspiration},i)=>`<label><input type="checkbox" data-file="${i}" ${active?"checked":""}>${inspiration?"Inspiration · ":""}${esc(name)}</label>
-        ${kind==="video" ? `<label class="clip-choice"><input type="checkbox" data-full="${i}" ${inspiration?"":"checked"}>Send full video instead of final still</label>` : ""}`).join("")}
+    ${files.length ? `<fieldset><legend>Send original files with the scene</legend>
+      ${files.map(({file,active},i)=>`<label><input type="checkbox" data-file="${i}" ${active?"checked":""}>${esc(file.name)}</label>`).join("")}
       </fieldset>` : ""}
     <label>Hosted video <textarea rows="1" name="links" autocomplete="off" spellcheck="false" placeholder="HTTPS link or asset:// ID, one per line"></textarea></label>
   </div>
@@ -60,17 +59,12 @@ function confirmSeedScene(connect,submit,pricing) {
   function update() {
     const duration = secondsInput.valueAsNumber;
     settings.querySelector("span").textContent = `Seedance 2.5 · ${secondsInput.validity.valid?duration+"s":"4–30s"} · 720p · ${audio.checked?"Audio":"Silent"}`;
-    const chosen = [];
-    for (const el of advanced.querySelectorAll("[data-file]")) {
-      const full = advanced.querySelector(`[data-full="${el.dataset.file}"]`);
-      if (full) full.disabled = !el.checked;
-      if (el.checked) chosen.push({...files[el.dataset.file],full:!!full?.checked});
-    }
+    const chosen = [...advanced.querySelectorAll("[data-file]:checked")].map(el=>files[el.dataset.file].file);
     const links = linkInput.value.split(/\r?\n/).map(url=>url.trim()).filter(Boolean);
     let plan;
     try {
       if (!secondsInput.validity.valid) throw Error("Choose 4–30 whole seconds.");
-      plan = seedPlan(prompt,concept,chosen,links);
+      plan = seedPlan(prompt,visual,chosen,links);
     } catch (e) {
       share.textContent = e.message;
       send.disabled = true;
@@ -78,16 +72,12 @@ function confirmSeedScene(connect,submit,pricing) {
       return;
     }
     const inputs = ["your direction"];
-    if (concept) inputs.push("written inspiration (“"+concept+"”)");
-    for (const item of chosen) {
-      const kind = item.kind==="video" ? (item.full?"full video":"final still") :
-        item.kind==="audio" ? "full audio" : "image";
-      inputs.push((item.inspiration?"inspiration · ":"")+item.name+" ("+kind+")");
-    }
+    if (visual) inputs.push(plan.mode==="frame" ? "the opening frame" : "the scene layout as a guide");
+    if (chosen.length) inputs.push("full files ("+chosen.map(f=>f.name).join(", ")+")");
     if (links.length) inputs.push(`${links.length} full video link${links.length===1?"":"s"}`);
     const summary = new Intl.ListFormat("en").format(inputs);
     share.innerHTML = `Send ${esc(summary)} to BytePlus. ${pricing}`;
-    const upload = chosen.some(item=>item.full);
+    const upload = chosen.some(file=>file.type.startsWith("video/"));
     notice.textContent = "";
     if (checking) {
       send.textContent = "Checking…";
@@ -99,7 +89,7 @@ function confirmSeedScene(connect,submit,pricing) {
     } else if (!connection || (plan.mode==="references" && !connection.references) || (upload && !connection.videoUpload)) {
       notice.innerHTML = !connection ? `Run <b>Start-Seedance.cmd</b> and enter your <a target="_blank" rel="noopener noreferrer" href="https://ai.byteplus.com/ark/region:ap-southeast-1/apikey">ModelArk key</a>.` :
         !connection.references ? "Restart the updated Start-Seedance.cmd to use references." :
-        "Set up a private TOS bucket in Start-Seedance.cmd or uncheck full video in settings to send a still.";
+        "Set up a private TOS bucket in Start-Seedance.cmd or uncheck the video file in settings to use only its image.";
       send.disabled = false;
       send.textContent = "Reconnect";
     } else {
@@ -132,7 +122,7 @@ function confirmSeedScene(connect,submit,pricing) {
     send.textContent = "Preparing…";
     toggle(false);
     try {
-      const body = await seedBody(plan,duration,audio.checked);
+      const body = await seedBody(plan,source,duration,audio.checked);
       if (!current()) return;
       dismissSeedConfirmation();
       submit(body,{prompt,duration,projectId:project().id,sceneId:source.id,name:source.name});
@@ -290,30 +280,21 @@ function bindSeedance() {
     const name = `${job.name} · Seedance`;
     show(title,`<video class="seed-media" controls playsinline></video>
       <p class="direction-note">${esc(job.prompt)}</p>
-      <p class="direction-note">Save this clip in <b>${esc(p.name)}</b> and your library. The original scene stays editable.</p>
-      <label class="row"><input type="checkbox" name="followup">Start the next scene with this clip as inspiration</label>
+      <p class="direction-note">Add this clip to <b>${esc(p.name)}</b> as a new scene and a reusable environment. The original layers stay editable.</p>
       <div class="row"><button type="button" id="seed-forget">Forget clip</button><span class="spacer"></span>
         <button type="button" id="seed-download" class="outlined">${icon("download")}Download MP4</button></div>`,
-      "Add as new scene",async form=>{
+      "Add as new scene",async()=>{
         const file = {id:Rush.uid(),type:clip.type,name:name+".mp4",size:clip.size};
         const asset = {id:Rush.uid(),kind:"environment",name,klass:"Video",category:"Seedance",type:"Generated clip",notes:"",files:[file]};
         const next = Rush.scene(name,Rush.addAsset([asset],[],asset));
         next.duration = job.duration;
         next.direction = job.prompt;
         const index = p.scenes.findIndex(item=>item.id === job.sceneId);
-        const insertAt = index < 0 ? p.scenes.length : index+1;
-        const additions = [next];
-        if (form.has("followup")) {
-          const followup = Rush.scene("Scene "+String(insertAt+2).padStart(2,"0"));
-          followup.inspiration = {assetId:asset.id};
-          additions.push(followup);
-        }
-        p.scenes.splice(insertAt,0,...additions);
+        p.scenes.splice(index < 0 ? p.scenes.length : index+1,0,next);
         state.assets.unshift(asset);
         state.current = p.id;
-        p.current = additions.at(-1).id;
-        layoutMode = false;
-        category = form.has("followup") ? "object" : "environment";
+        p.current = next.id;
+        category = "environment";
         resetFilters();
         changed(undefined,new Map([[file.id,clip]]));
         await writes;
@@ -322,7 +303,7 @@ function bindSeedance() {
           return;
         }
         forget();
-        notify(form.has("followup") ? "Clip saved. Describe what happens next." : "Added the clip as a new scene");
+        notify("Added the clip as a new scene");
       });
     const video = $("dialog video");
     video.onerror = () => {

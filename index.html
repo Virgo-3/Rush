@@ -110,16 +110,14 @@
             <i data-icon="down"></i>
           </button>
           <span class="spacer"></span>
-          <button id="play" class="outlined" aria-label="Play local layout" title="Play local layout or full project"><i data-icon="play"></i><span id="runtime"></span></button>
+          <button id="play" class="outlined" aria-label="Play scene" title="Play scene or full project"><i data-icon="play"></i><span id="runtime"></span></button>
           <div class="scene-tools">
-            <button id="layout" aria-pressed="false"><i data-icon="layers"></i><span>Layout</span></button>
-            <button id="config" hidden aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="box"></i></button>
+            <button id="config" aria-label="Save configuration" title="Save the arrangement to your library"><i data-icon="layers"></i><span>Save configuration</span></button>
             <button id="expand" class="square" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button>
           </div>
         </div>
         <div id="frame">
           <div id="stage"></div>
-          <button id="inspire" aria-haspopup="dialog"><i data-icon="picture"></i><span>Inspiration</span><i data-icon="down"></i></button>
           <div id="controls" hidden></div>
         </div>
         <div id="composer">
@@ -129,12 +127,12 @@
             <button id="undo-direction" hidden>Undo</button>
             <button id="engine" title="How directions work">Basic commands</button>
           </div>
-          <textarea id="direction" rows="2" placeholder="Describe what happens next…" aria-label="Scene direction" spellcheck="true"></textarea>
+          <textarea id="direction" rows="2" placeholder="Describe the scene, motion and timing using your library…" aria-label="Scene direction" spellcheck="true"></textarea>
           <div class="row" id="direction-actions">
             <div id="chips"></div>
             <div class="direction-actions">
-              <button class="outlined" id="direct" title="Preview local layout (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>
-              <button class="primary" id="seedance" title="Generate a video with Seedance 2.5"><i data-icon="clapper"></i><span>Generate</span></button>
+              <button class="outlined" id="seedance" title="Generate a video with Seedance 2.5"><i data-icon="clapper"></i><span>Generate</span></button>
+              <button class="primary" id="direct" title="Preview direction (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>
             </div>
           </div>
           <div id="seed-confirm" hidden></div>

@@ -61,27 +61,15 @@ const Rush = (motion => {
     return result;
   }
 
-  const picture = a => a?.files.find(f => !f.type.startsWith("audio/"));
-  const hasVisual = a => Boolean(a?.art || picture(a));
-  // Older scenes and saved clips use their environment until a choice is made.
-  function inspiration(s, resolve) {
-    if (s.inspiration !== undefined) return s.inspiration;
-    const first = s.layers[0] && resolve(s.layers[0]);
-    return first?.kind === "environment" && hasVisual(first) ? {assetId:first.id} : null;
-  }
-  const inspirationOnly = s => Boolean(s.inspiration && !s.layers.length);
-  const timeline = p => p.scenes.filter(s => !inspirationOnly(s));
-
   function uses(state, assetId) {
     return [...state.assets.filter(a => a.kind === "configuration"),
             ...state.projects.flatMap(p => p.scenes)]
-      .filter(s => s.inspiration?.assetId === assetId || s.layers.some(l => l.assetId === assetId));
+      .filter(s => s.layers.some(l => l.assetId === assetId));
   }
 
   function projectOnly(state) {
     const p = state.projects.find(p => p.id === state.current);
     const used = new Set(p.scenes.flatMap(s => s.layers.map(l => l.assetId)));
-    for (const s of p.scenes) if (s.inspiration?.assetId) used.add(s.inspiration.assetId);
     return { ...state, projects: [p], assets: state.assets.filter(a => used.has(a.id)) };
   }
 
@@ -127,11 +115,6 @@ const Rush = (motion => {
       check(named(p.name) && ids(p.scenes).has(p.current));
       for (const s of p.scenes) {
         check(named(s.name) && string(s.direction));
-        const guide = s.inspiration;
-        if (guide != null) {
-          check(Object.keys(guide).length === 1 &&
-            (hasVisual(byId.get(guide.assetId)) || (named(guide.text) && guide.text.length <= 1000)));
-        }
         check((s.duration === undefined || motion.validTime(s.duration)) && motion.valid(s.camera,true));
         validateLayers(s.layers);
       }
@@ -191,13 +174,12 @@ const Rush = (motion => {
         s.id = uid();
         if (current) p.current = s.id;
         remap(s.layers);
-        if (s.inspiration?.assetId) s.inspiration.assetId = ids.get(s.inspiration.assetId);
       }
     }
     return { data, files };
   }
 
   return { uid, kinds, scene, project, demo, addAsset, copyLayers, uses, projectOnly,
-    picture, hasVisual, inspiration, inspirationOnly, timeline, mediaTypes, validate, archive, unpack };
+    mediaTypes, validate, archive, unpack };
 })(typeof module === "undefined" ? Motion : require("./motion.js"));
 if (typeof module !== "undefined") module.exports = Rush;

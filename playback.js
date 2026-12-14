@@ -87,13 +87,13 @@ async function playScenes(scenes, muted = true) {
 
 function playback(all = false) {
   const s = scene();
-  const scenes = all ? Rush.timeline(project()) : [s];
+  const scenes = all ? project().scenes : [s];
   const first = s.layers.map(assetFor).find(a => a.kind === "object");
   const sample = first?.art === "camper" ? `Drive ${first.name} in from the left over 4 seconds while the camera zooms in over 6 seconds.` :
     first ? `Fade in ${first.name} over 2 seconds, then slowly zoom in.` : "Slowly zoom in over 5 seconds.";
   show("Playback",`
     <div class="scope">
-      <button type="button" aria-pressed="${!all}" id="play-scene" ${Rush.inspirationOnly(s)?"disabled":""}>This scene</button>
+      <button type="button" aria-pressed="${!all}" id="play-scene">This scene</button>
       <button type="button" aria-pressed="${all}" id="play-project">Full project</button>
     </div>
     ${playerHTML()}
@@ -150,7 +150,7 @@ async function timedWebM(blob,seconds) {
 
 // Record the same canvas and local clip audio used in playback. No microphone or screen capture.
 async function exportMovie(all) {
-  const scenes = all ? Rush.timeline(project()) : [scene()];
+  const scenes = all ? project().scenes : [scene()];
   const name = all ? project().name : scene().name;
   const mime = ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]
     .find(type=>window.MediaRecorder?.isTypeSupported(type));
