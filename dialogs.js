@@ -5,6 +5,7 @@ dialog.addEventListener("close", () => {
   dialog.querySelectorAll("audio,video").forEach(player => player.pause());
 });
 function show(title, body, submitText, onSave) {
+  dismissSeedConfirmation();
   releasePlayback();
   dialog.innerHTML = `<form>
     <div class="row"><h2 id="modal-title">${esc(title)}</h2><span class="spacer"></span>${tool("close","x","Close")}</div>
@@ -296,6 +297,7 @@ function exportDialog() {
 }
 
 function expand() {
+  dismissSeedConfirmation();
   document.body.classList.toggle("expanded");
   const expanded = document.body.classList.contains("expanded");
   const b = $("#expand");
@@ -348,6 +350,7 @@ async function boot() {
   $("#expand").onclick = expand;
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || dialog.open) return;
+    if (dismissSeedConfirmation()) return $("#seedance").focus();
     if (selected()) select();
     else if (document.body.classList.contains("expanded")) expand();
     else document.body.classList.remove("browsing");

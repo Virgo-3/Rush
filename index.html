@@ -128,13 +128,14 @@
             <button id="engine" title="How directions work">Basic commands</button>
           </div>
           <textarea id="direction" rows="2" placeholder="Describe the scene, motion and timing using your library…" aria-label="Scene direction" spellcheck="true"></textarea>
-          <div class="row">
+          <div class="row" id="direction-actions">
             <div id="chips"></div>
             <div class="direction-actions">
               <button class="outlined" id="seedance" title="Generate a video with Seedance 2.5"><i data-icon="clapper"></i><span>Generate</span></button>
               <button class="primary" id="direct" title="Preview direction (Ctrl + Enter)"><i data-icon="spark"></i>Preview</button>
             </div>
           </div>
+          <div id="seed-confirm" hidden></div>
         </div>
       </section>
     </main>

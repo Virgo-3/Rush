@@ -1,11 +1,149 @@
 "use strict";
 
+function dismissSeedConfirmation() {
+  const box = $("#seed-confirm");
+  if (box.hidden) return false;
+  box.hidden = true;
+  box.replaceChildren();
+  $("#direction-actions").hidden = false;
+  return true;
+}
+
+// One inline cost check. Direction and layout remain visible in the editor.
+function confirmSeedScene(connect,submit,pricing) {
+  const source = scene(), revision = state.revision;
+  const prompt = source.direction.trim();
+  if (!prompt || prompt.length>4000) {
+    $("#direction").focus();
+    return notify(prompt ? "Shorten the scene direction to 4,000 characters." : "Write a scene direction first.");
+  }
+  const {visual,files} = seedSceneInputs(source,assetFor);
+  const seconds = Math.max(4,Math.min(30,Math.round(Motion.duration(source))));
+  const box = $("#seed-confirm");
+  $("#toast").hidden = true;
+  box.innerHTML = `<div class="seed-line">
+    <div class="seed-info">
+      <button type="button" id="seed-settings" aria-controls="seed-advanced" aria-expanded="false" title="Generation settings">
+        <span></span>${icon("down")}</button>
+      <div id="seed-share"></div>
+    </div>
+    <div class="direction-actions">
+      <button type="button" id="seed-cancel">Cancel</button>
+      <button type="button" class="primary" id="seed-send" disabled>Checking…</button>
+    </div>
+  </div>
+  <div id="seed-advanced" hidden>
+    <div class="seed-options">
+      <label>Seconds<input type="number" name="duration" min="4" max="30" required value="${seconds}"></label>
+      <label><input type="checkbox" name="audio" checked>Generate audio</label>
+    </div>
+    ${files.length ? `<fieldset><legend>Send original files with the scene</legend>
+      ${files.map(({file,active},i)=>`<label><input type="checkbox" data-file="${i}" ${active?"checked":""}>${esc(file.name)}</label>`).join("")}
+      </fieldset>` : ""}
+    <label>Hosted video <textarea rows="1" name="links" autocomplete="off" spellcheck="false" placeholder="HTTPS link or asset:// ID, one per line"></textarea></label>
+  </div>
+  <div role="status" id="seed-notice"></div>`;
+  $("#direction-actions").hidden = true;
+  box.hidden = false;
+  const send = $("#seed-send"), settings = $("#seed-settings"), advanced = $("#seed-advanced");
+  const secondsInput = box.querySelector("[name=duration]"), audio = box.querySelector("[name=audio]");
+  const linkInput = box.querySelector("[name=links]"), notice = $("#seed-notice"), share = $("#seed-share");
+  let connection, checking = false, preparing = false;
+  const current = ()=>send.isConnected && state.revision===revision && scene()===source;
+  const reveal = ()=>box.scrollIntoView({block:"nearest"});
+  function toggle(expanded) {
+    advanced.hidden = !expanded;
+    settings.setAttribute("aria-expanded",String(expanded));
+    reveal();
+  }
+  function update() {
+    const duration = secondsInput.valueAsNumber;
+    settings.querySelector("span").textContent = `Seedance 2.5 · ${secondsInput.validity.valid?duration+"s":"4–30s"} · 720p · ${audio.checked?"Audio":"Silent"}`;
+    const chosen = [...advanced.querySelectorAll("[data-file]:checked")].map(el=>files[el.dataset.file].file);
+    const links = linkInput.value.split(/\r?\n/).map(url=>url.trim()).filter(Boolean);
+    let plan;
+    try {
+      if (!secondsInput.validity.valid) throw Error("Choose 4–30 whole seconds.");
+      plan = seedPlan(prompt,visual,chosen,links);
+    } catch (e) {
+      share.textContent = e.message;
+      send.disabled = true;
+      notice.textContent = "";
+      return;
+    }
+    const inputs = ["your direction"];
+    if (visual) inputs.push(plan.mode==="frame" ? "the opening frame" : "the scene layout as a guide");
+    if (chosen.length) inputs.push("full files ("+chosen.map(f=>f.name).join(", ")+")");
+    if (links.length) inputs.push(`${links.length} full video link${links.length===1?"":"s"}`);
+    const summary = new Intl.ListFormat("en").format(inputs);
+    share.innerHTML = `Send ${esc(summary)} to BytePlus. ${pricing}`;
+    const upload = chosen.some(file=>file.type.startsWith("video/"));
+    notice.textContent = "";
+    if (checking) {
+      send.textContent = "Checking…";
+      send.disabled = true;
+    } else if (!localStudio) {
+      notice.innerHTML = `Run Start-Rush.cmd and Start-Seedance.cmd, then <a href="http://127.0.0.1:49327/" target="_blank" rel="noopener noreferrer">open the local studio</a>. Use a backup to move projects.`;
+      send.disabled = true;
+      send.textContent = "Confirm";
+    } else if (!connection || (plan.mode==="references" && !connection.references) || (upload && !connection.videoUpload)) {
+      notice.innerHTML = !connection ? `Run <b>Start-Seedance.cmd</b> and enter your <a target="_blank" rel="noopener noreferrer" href="https://ai.byteplus.com/ark/region:ap-southeast-1/apikey">ModelArk key</a>.` :
+        !connection.references ? "Restart the updated Start-Seedance.cmd to use references." :
+        "Set up a private TOS bucket in Start-Seedance.cmd or uncheck the video file in settings to use only its image.";
+      send.disabled = false;
+      send.textContent = "Reconnect";
+    } else {
+      if (upload) notice.textContent = "Video uploads use your TOS bucket. Storage charges may apply.";
+      send.textContent = "Confirm";
+      send.disabled = false;
+      return plan;
+    }
+  }
+  async function check() {
+    checking = true;
+    update();
+    reveal();
+    connection = await connect();
+    if (!current()) return;
+    checking = false;
+    update();
+    reveal();
+  }
+  $("#seed-cancel").onclick = ()=>{ dismissSeedConfirmation(); $("#seedance").focus(); };
+  settings.onclick = ()=>toggle(advanced.hidden);
+  advanced.oninput = ()=>{ update(); reveal(); };
+  send.onclick = async event=>{
+    if (event.detail>1 || checking || preparing || !current()) return;
+    const plan = update();
+    if (!plan) return check();
+    const duration = secondsInput.valueAsNumber;
+    preparing = true;
+    settings.disabled = send.disabled = true;
+    send.textContent = "Preparing…";
+    toggle(false);
+    try {
+      const body = await seedBody(plan,source,duration,audio.checked);
+      if (!current()) return;
+      dismissSeedConfirmation();
+      submit(body,{prompt,duration,projectId:project().id,sceneId:source.id,name:source.name});
+    } catch (error) {
+      if (!current()) return;
+      preparing = settings.disabled = false;
+      update();
+      notice.textContent = error.message;
+      toggle(true);
+    }
+  };
+  $("#seed-cancel").focus({preventScroll:true});
+  check();
+}
+
 // Only this explicit action reaches the optional bridge. Preview always stays local.
 function bindSeedance() {
   const button = $("#seedance");
   const storageKey = "rush.seedance.task";
   const title = "Seedance 2.5";
-  const pricing = `<a target="_blank" rel="noopener noreferrer" href="https://docs.byteplus.com/en/docs/modelark/model-pricing">BytePlus pricing</a>`;
+  const pricing = `<a target="_blank" rel="noopener noreferrer" href="https://docs.byteplus.com/en/docs/modelark/model-pricing">Charges apply</a>`;
   let job, submitting = false, clip;
   function update() {
     $("#seedance span").textContent = submitting ? "Sending…" : clip ? "View clip" : job ? "Check clip" : "Generate";
@@ -47,7 +185,7 @@ function bindSeedance() {
     show(title,`<p>Run <b>Start-Rush.cmd</b>, then open <b>Start-Seedance.cmd</b> in the same folder. Enter your
       <a target="_blank" rel="noopener noreferrer" href="https://ai.byteplus.com/ark/region:ap-southeast-1/apikey">BytePlus ModelArk key</a>
       in the second window. Keep both windows open.</p>
-      <p>Use an account with Seedance 2.5 access. Generating a clip sends your direction and your chosen files or links to BytePlus. Charges may apply. ${pricing}</p>
+      <p>Reconnect with the same account to check this clip. Checking an existing task does not start a new generation.</p>
       ${localStudio ? `<button type="button" class="primary" id="seed-retry">Check connection</button>` :
         `<a href="http://127.0.0.1:49327/" target="_blank" rel="noopener noreferrer">Open the local studio</a>
         <small>Export a backup and import it there to move this project.</small>`}`);
@@ -189,12 +327,12 @@ function bindSeedance() {
   }
   async function open() {
     if (clip) return review();
-    show(title,`<p role="status">Checking the local connection…</p>`);
-    const panel = $("dialog form");
+    if (!job) return confirmSeedScene(connect,submit,pricing);
+    const previous = dialog.open ? $("dialog form") : null;
     const connection = await connect();
-    if (!panel.isConnected || !dialog.open) return;
-    if (job) return connection ? monitor() : setup();
-    seedCompose(title,pricing,connection,connect,submit);
+    if (!job || (previous ? !previous.isConnected || !dialog.open : dialog.open)) return;
+    if (connection) monitor();
+    else setup();
   }
   if (localStudio) restore();
   button.onclick = open;

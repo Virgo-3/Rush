@@ -30,19 +30,25 @@ Inspect the preview and change list. **Apply** updates this scene. Check **Apply
 
 1. Open **Start-Rush.cmd**. In the same folder, double-click **Start-Seedance.cmd**. Its first run downloads a checksum-verified Windows x64 Node.js runtime into `.rush-ai`.
 2. Enter a [BytePlus ModelArk API key](https://ai.byteplus.com/ark/region:ap-southeast-1/apikey) with access to [Dreamina Seedance 2.5](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) in the second window. Press Enter at the optional storage prompt unless you want to upload local videos. Keep both windows open.
-3. In [the local studio](http://127.0.0.1:49327/), choose **Generate**. Pick **Text only**, **Opening frame** for the first frame of playback, or **References** to mix media. An object that enters later may be absent from the opening frame.
-4. For **References**, pick attachments from the scene or library, or choose **Files** for one-time inputs. Select **Opening frame as an image** to guide the composition without fixing the first frame. Click a file’s tag to insert it in your direction. Choose 4–30 whole seconds and switch generated audio on or off.
-5. Review the selected inputs and [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing). **Generate clip** submits a paid request to BytePlus. Rush sends your confirmed prompt, settings and the selected frame or references. Selected files include their original metadata and any embedded sound. Hosted links include their query parameters. The rest of your library stays local.
+3. In [the local studio](http://127.0.0.1:49327/), add the assets you want from the Library, arrange them and write your **Scene direction**. You can also start with an empty scene and just type.
+4. Choose **Generate**. The confirmation below your direction lists what will go to BytePlus. Use the arrow beside **Seedance 2.5** to adjust the clip length, generated sound or original files for this render. The default length follows your scene, rounded to a whole second within 4–30 seconds. Editing the scene or direction dismisses the confirmation.
+5. Review [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing). **Confirm** submits a paid request. Only files listed in the confirmation are sent in full, including their metadata and embedded sound. Hosted links include their query parameters. Other library assets stay local. **Cancel** or Escape returns to editing.
 6. Once the task ID appears, you can close the panel and edit. Choose **Check clip** to resume in the same browser, even after a reload. Rush tracks one task at a time. Closing the panel or forgetting the task leaves any generation and charges at BytePlus in place. If submission is unconfirmed, check your BytePlus history before trying again.
 7. Review the 16:9, 720p result and **Download MP4** or **Add as new scene** promptly. Provider links expire. Adding creates a single video layer and a reusable environment, and keeps your original scene intact. Normal project backups include imported clips. Project video exports are still WebM.
 
 Close the Seedance window to disconnect. Local previews continue to work. The bridge listens on `127.0.0.1:49329` and accepts browser requests from the local studio origin. Other local software can reach this port. Only run it on a trusted machine. The browser stores the active task ID, direction, length and source scene information separately from backups. Rush does not store the API key in the browser or project.
 
-### Direct a shot with references
+### How Rush chooses the inputs
 
-> Take the van from @image1 and drive along the lakeshore. Match the camera movement in @video1. Time the cuts to the beat of @audio1.
+> Follow the van along the lakeshore. Match the camera movement in the video and time the cuts to the beat of the music.
 
-Tags count separately by media type in selection order. The model interprets your direction and references. Exact dialogue, voice matching and lip sync can vary. To keep a recording unchanged, generate a silent clip and add the original audio as a separate object in the new scene. **Files** selections apply to one request. Use **Add asset** for media you want to reuse.
+- With no visuals or clips, Rush sends just your direction and output settings.
+- With a visual layout, Rush uses the visible composition as the opening frame, before local motion or camera cues. Editor controls and placeholder icons stay out of the image.
+- With audio or video, Rush includes the clips used in playback. If there is a visual layout, it becomes the first reference image and Rush asks Seedance to use it as the opening composition. The exact opening frame can vary in this mode. Audio alone works too.
+
+Each placed asset contributes its first active visual and first audio track. Repeated layers stay in the composition and each active clip is sent once. Photos are combined into the layout by default. Expand the settings to include original images, use other attachments belonging to placed assets or exclude a clip. Unchecking a file keeps its original bytes local. Any visible part of it still appears in the composition. Remove an asset from the scene to exclude it entirely.
+
+Exact dialogue, voice matching and lip sync can vary. To keep a recording unchanged, generate a silent clip and add the original audio as a separate object in the new scene.
 
 | Reference | What Rush accepts |
 | --- | --- |
@@ -54,12 +60,12 @@ Keep audio within 30 seconds total and video within 30 seconds total. Local file
 
 ### Using video
 
-**Hosted clips** work with just the ModelArk key. Choose **Add from library → Video link or asset ID** and enter an HTTPS video link readable by BytePlus or a supported `asset://` ID. Use a direct file link, ideally short-lived. Rush passes it to the model without fetching it locally.
+**Hosted clips** work with just the ModelArk key. Expand the settings beside **Seedance 2.5** and enter an HTTPS video link readable by BytePlus or a supported `asset://` ID under **Hosted video**. Enter one per line. Uncheck a local clip if the link replaces it. Use a direct file link, ideally short-lived. Rush passes it to the model without fetching it locally.
 
 **Local clips** require a reachable link for ModelArk. Rush can stage them in your own [BytePlus TOS bucket](https://docs.byteplus.com/en/docs/tos/docs-region-and-endpoint). Use a private bucket and a dedicated access key limited to reading, writing and deleting objects under `rush-seedance/`. Configure a short lifecycle expiration for that prefix to cover interrupted sessions. Storage and transfer charges may apply.
 
 1. When **Start-Seedance.cmd** asks for the bucket, enter its name. Enter the region ID (default `ap-southeast-1`), TOS access key ID and TOS secret. These are separate from the ModelArk key. The credential prompts are masked.
-2. Choose a local MP4 or MOV from the picker. On **Generate clip**, the bridge uploads only selected videos under random names and sends one-hour signed read links to ModelArk. Anyone with a signed link can read it until it expires or the object is removed.
+2. Place the MP4 or MOV on the scene. On **Confirm**, the bridge uploads only selected videos under random names and sends one-hour signed read links to ModelArk. Anyone with a signed link can read it until it expires or the object is removed.
 3. Keep the bridge running. It requests deletion of its temporary copies when Rush sees a terminal result or after an hour. Closing the bridge early or losing connectivity can leave copies in storage. Check the bucket if cleanup fails. Link expiry alone does not remove files.
 
 ## Animate and play

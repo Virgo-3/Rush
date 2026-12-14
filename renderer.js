@@ -15,7 +15,7 @@ class SceneFilm {
     this.index = -1;
     this.active = new Set();
   }
-  async prepare() {
+  async prepare({visualsOnly=false}={}) {
     const ids = new Set(this.scenes.flatMap(s=>s.layers.map(l=>l.assetId)));
     const image = async url => {
       const img = new Image();
@@ -33,7 +33,7 @@ class SceneFilm {
         else if (visual?.type.startsWith("image/")) item.image = await image(await urlFor(visual.id));
         else if (visual) item.image = item.video = await this.loadClip("video",visual);
         if (a.art === "fire") item.logs = await image(Artwork.logs);
-        if (audio) item.audio = await this.loadClip("audio",audio);
+        if (audio && !visualsOnly) item.audio = await this.loadClip("audio",audio);
       } catch {
         throw Error(`Can’t play media for ${a.name}. Check its attachments and browser support.`);
       }

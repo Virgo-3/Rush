@@ -85,6 +85,7 @@ function status() {
     pending ? "Saving…" : `${icon("done")} Saved locally`;
 }
 function persist(additions = new Map(), deletions = []) {
+  dismissSeedConfirmation();
   clearDirectionUndo();
   for (const [id, file] of additions) unsaved.set(id, file);
   for (const id of deletions) unsaved.delete(id);
