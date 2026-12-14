@@ -1,6 +1,6 @@
 # Rush
 
-Rush is a personal animation workspace. In Phase 3, **Preview** uses local AI to turn plain language into editable 2D layouts and timed animation. **Generate** uses the optional Seedance 2.5 cloud service to create a video from your direction, with an optional opening frame or a mix of images, audio and video. Play one shot or a full project, then export a video.
+Rush is a personal animation workspace. Select your assets, choose a scene for inspiration and describe what happens. **Generate** sends these inputs to the optional Seedance 2.5 cloud service. Each result can inspire the next scene. **Layout** and **Preview** let you arrange and animate your assets locally.
 
 ## Open the studio
 
@@ -14,9 +14,17 @@ The first launch opens **The Long Way Home**, a two-scene animation with origina
 
 Use the moon or sun beside **Export** to switch between Pearl and Graphite. Rush remembers that preference in this browser when local storage is available. The color around the canvas follows the background image. Both the theme and the surrounding color stay out of your exports.
 
-## Direct a scene
+## Start with inspiration
 
-In the first demo scene, click **Preview** or press **Ctrl+Enter** to try the prefilled direction.
+1. Select assets in the library. Their names appear beneath **Scene direction**. Select an object again to deselect it.
+2. Choose **Inspiration** on the canvas. Drop in an image or video, choose a scene or library visual, or write an idea. Choose **None** to clear the inspiration. The selected assets remain in the scene.
+3. Write what you want to happen. For example, “Follow the van around the lake as the sun dips behind the mountains.” Choose **Generate** to review the inputs and cost before sending anything to BytePlus.
+
+The canvas shows one source. Existing scenes use their selected environment by default. Choosing another scene copies its inspiration choice. If it has none, Rush uses the first 1,000 characters of its direction, or its first visual if the direction is empty. You can preview that choice before saving. A saved generated scene supplies the clip. A new upload also appears under **Environments** in the library.
+
+## Preview local animation
+
+**Layout** opens the local arrangement. **Preview** uses the scene’s layers and your direction to plan local edits. In the first demo scene, click **Preview** or press **Ctrl+Enter** to try the prefilled direction.
 
 > Drive the van in from the left over 4 seconds while the campfire flickers and the camera slowly zooms in over 6 seconds.
 
@@ -30,11 +38,11 @@ Inspect the preview and change list. **Apply** updates this scene. Check **Apply
 
 1. Open **Start-Rush.cmd**. In the same folder, double-click **Start-Seedance.cmd**. Its first run downloads a checksum-verified Windows x64 Node.js runtime into `.rush-ai`.
 2. Enter a [BytePlus ModelArk API key](https://ai.byteplus.com/ark/region:ap-southeast-1/apikey) with access to [Dreamina Seedance 2.5](https://docs.byteplus.com/en/docs/ModelArk/seedance-2-5) in the second window. Press Enter at the optional storage prompt unless you want to upload local videos. Keep both windows open.
-3. In [the local studio](http://127.0.0.1:49327/), add the assets you want from the Library, arrange them and write your **Scene direction**. You can also start with an empty scene and just type.
-4. Choose **Generate**. The confirmation below your direction lists what will go to BytePlus. Use the arrow beside **Seedance 2.5** to adjust the clip length, generated sound or original files for this render. The default length follows your scene, rounded to a whole second within 4–30 seconds. Editing the scene or direction dismisses the confirmation.
-5. Review [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing). **Confirm** submits a paid request. Only files listed in the confirmation are sent in full, including their metadata and embedded sound. Hosted links include their query parameters. Other library assets stay local. **Cancel** or Escape returns to editing.
+3. In [the local studio](http://127.0.0.1:49327/), choose your assets and inspiration, then write your **Scene direction**. You can also start with an empty scene and just type.
+4. Choose **Generate**. The confirmation below your direction lists what will go to BytePlus. Use the arrow beside **Seedance 2.5** to adjust the clip length, generated sound or references for this render. The default length follows your scene, rounded to a whole second within 4–30 seconds. Editing the scene or direction dismisses the confirmation.
+5. Review [pricing](https://docs.byteplus.com/en/docs/modelark/model-pricing). **Confirm** submits a paid request. Images and final stills are sent as individual PNGs. Full audio and video include the original bytes, metadata and any embedded sound. Hosted links include their query parameters. Other library assets stay local. **Cancel** or Escape returns to editing.
 6. Once the task ID appears, you can close the panel and edit. Choose **Check clip** to resume in the same browser, even after a reload. Rush tracks one task at a time. Closing the panel or forgetting the task leaves any generation and charges at BytePlus in place. If submission is unconfirmed, check your BytePlus history before trying again.
-7. Review the 16:9, 720p result and **Download MP4** or **Add as new scene** promptly. Provider links expire. Adding creates a single video layer and a reusable environment, and keeps your original scene intact. Normal project backups include imported clips. Project video exports are still WebM.
+7. Review the 16:9, 720p result and **Download MP4** or **Add as new scene** promptly. Provider links expire. Adding creates a single video layer and a reusable environment, and keeps your original scene intact. Check **Start the next scene with this clip as inspiration** before adding to open a fresh scene with the clip selected and a blank direction. Project backups include the clip once. Project video exports are still WebM.
 
 Close the Seedance window to disconnect. Local previews continue to work. The bridge listens on `127.0.0.1:49329` and accepts browser requests from the local studio origin. Other local software can reach this port. Only run it on a trusted machine. The browser stores the active task ID, direction, length and source scene information separately from backups. Rush does not store the API key in the browser or project.
 
@@ -42,19 +50,19 @@ Close the Seedance window to disconnect. Local previews continue to work. The br
 
 > Follow the van along the lakeshore. Match the camera movement in the video and time the cuts to the beat of the music.
 
-- With no visuals or clips, Rush sends just your direction and output settings.
-- With a visual layout, Rush uses the visible composition as the opening frame, before local motion or camera cues. Editor controls and placeholder icons stay out of the image.
-- With audio or video, Rush includes the clips used in playback. If there is a visual layout, it becomes the first reference image and Rush asks Seedance to use it as the opening composition. The exact opening frame can vary in this mode. Audio alone works too.
-
-Each placed asset contributes its first active visual and first audio track. Repeated layers stay in the composition and each active clip is sent once. Photos are combined into the layout by default. Expand the settings to include original images, use other attachments belonging to placed assets or exclude a clip. Unchecking a file keeps its original bytes local. Any visible part of it still appears in the composition. Remove an asset from the scene to exclude it entirely.
+- The scene direction drives the shot. A written idea adds context. With no media selected, the request contains only text and output settings.
+- A visual inspiration goes first. Rush asks Seedance to use it for atmosphere, lighting and continuity while composing a fresh shot. The local layout, layer positions and motion cues stay on your computer.
+- Each selected asset contributes its first visual and first audio track. Repeated layers share a single reference. An asset used only for inspiration contributes only its visual. Artwork and imported images are sent separately. No opening frame is required.
+- For a video used as inspiration, Rush takes a still near the end by default. To include motion and sound, expand the settings and check **Send full video instead of final still**. Other selected videos default to full clips. Each video has its own switch.
+- Expand the settings to choose additional attachments or exclude individual references. Unchecked files, unused library assets and local filenames stay on your computer. Review the list before you confirm.
 
 Exact dialogue, voice matching and lip sync can vary. To keep a recording unchanged, generate a silent clip and add the original audio as a separate object in the new scene.
 
 | Reference | What Rush accepts |
 | --- | --- |
-| Images | Up to 30 PNG, JPEG, WebP, GIF or BMP files, each under 30 MB. |
+| Images | Up to 30 individual PNG references under 30 MB each. Rush converts supported visuals locally and pads extreme aspect ratios. |
 | Audio | Up to 10 WAV or MP3 clips, each 2–30 seconds and up to 15 MB. Audio alone works. |
-| Video | Up to 10 MP4 or MOV clips, each 2–30 seconds and up to 200 MB. Use 24–60 fps. Convert WebM exports before using them as references. |
+| Video | Up to 10 MP4 or MOV clips, each 2–30 seconds and up to 200 MB. Use 24–60 fps. Convert WebM exports to MP4 for full video references. |
 
 Keep audio within 30 seconds total and video within 30 seconds total. Local files must be readable by your browser. Images and videos need sides of 300–6,000 pixels and an aspect ratio between 2:5 and 5:2. Video frames must have 407,696–8,847,360 pixels. The local multipart request has a 256 MB limit. Inline images and audio share a 64 MB request limit after Base64 encoding. BytePlus checks hosted inputs, codecs and [portrait restrictions](https://docs.byteplus.com/en/docs/modelark/video-generation-tutorial). Check [ModelArk’s input requirements](https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api) if it rejects a request.
 
@@ -62,15 +70,15 @@ Keep audio within 30 seconds total and video within 30 seconds total. Local file
 
 **Hosted clips** work with just the ModelArk key. Expand the settings beside **Seedance 2.5** and enter an HTTPS video link readable by BytePlus or a supported `asset://` ID under **Hosted video**. Enter one per line. Uncheck a local clip if the link replaces it. Use a direct file link, ideally short-lived. Rush passes it to the model without fetching it locally.
 
-**Local clips** require a reachable link for ModelArk. Rush can stage them in your own [BytePlus TOS bucket](https://docs.byteplus.com/en/docs/tos/docs-region-and-endpoint). Use a private bucket and a dedicated access key limited to reading, writing and deleting objects under `rush-seedance/`. Configure a short lifecycle expiration for that prefix to cover interrupted sessions. Storage and transfer charges may apply.
+A **final still** from a local video only needs the ModelArk key. **Full local clips** require a reachable link for ModelArk. Rush can stage them in your own [BytePlus TOS bucket](https://docs.byteplus.com/en/docs/tos/docs-region-and-endpoint). Use a private bucket and a dedicated access key limited to reading, writing and deleting objects under `rush-seedance/`. Configure a short lifecycle expiration for that prefix to cover interrupted sessions. Storage and transfer charges may apply.
 
 1. When **Start-Seedance.cmd** asks for the bucket, enter its name. Enter the region ID (default `ap-southeast-1`), TOS access key ID and TOS secret. These are separate from the ModelArk key. The credential prompts are masked.
-2. Place the MP4 or MOV on the scene. On **Confirm**, the bridge uploads only selected videos under random names and sends one-hour signed read links to ModelArk. Anyone with a signed link can read it until it expires or the object is removed.
+2. Select the MP4 or MOV and make sure full video is checked in generation settings. On **Confirm**, the bridge uploads only selected videos under random names and sends one-hour signed read links to ModelArk. Anyone with a signed link can read it until it expires or the object is removed.
 3. Keep the bridge running. It requests deletion of its temporary copies when Rush sees a terminal result or after an hour. Closing the bridge early or losing connectivity can leave copies in storage. Check the bucket if cleanup fails. Link expiry alone does not remove files.
 
 ## Animate and play
 
-The editor shows the arrangement. Choose **Play** to see it move. In the player, use **This scene** or **Full project**, pause, drag the playhead and replay. The player starts paused if your browser requests reduced motion. Direction previews start muted. Use the speaker to listen when clips are attached.
+Choose **Layout** to see the arrangement. **Play**, WebM and PNG exports use the local layers. Inspiration-only drafts stay in project backups. Until they have layers, playback and video exports skip them. Use **Add as new scene** to include a generated clip in playback. In the player, use **This scene** or **Full project**, pause, drag the playhead and replay. The player starts paused if your browser requests reduced motion. Direction previews start muted. Use the speaker to listen when clips are attached.
 
 | Direction | Result |
 | --- | --- |
@@ -90,10 +98,10 @@ The launcher runs the CPU build of [llama.cpp](https://github.com/ggml-org/llama
 ## Make a scene
 
 1. Select **Add asset**. Name an object or environment, optionally enter its class, category and type, and attach images, sounds or videos. For a dog, you might use Animal → Dog → Golden Retriever. Search by name or classification, or use the filter beside the search field.
-2. Click a library card to place it. A second click creates another instance of an object. Selecting a new environment replaces the background. On small screens, use the library icon beside the scene name.
-3. Drag objects on the canvas. Click an object or its chip for the width slider, stacking order, duplicate and remove actions. A focused object moves with the arrow keys. Hold Shift for larger steps. Press Escape to clear selection.
+2. Click a library card to select it. In **Layout**, a second click creates another instance of an object. Selecting a new environment replaces the background. On small screens, use the library icon beside the scene name.
+3. Choose **Layout** to drag objects on the canvas. Click an object or its chip for the width slider, stacking order, duplicate and remove actions. A focused object moves with the arrow keys. Hold Shift for larger steps. Press Escape to clear selection.
 4. Select **Save configuration** to store the current arrangement. Applying it adds editable copies of the layers and replaces the background if the configuration contains one. The original asset definitions are shared, so editing an asset updates all its uses.
-5. Write a direction. Click the scene name and select **New scene** to insert a scene after this one, optionally keeping the layout. The same menu lets you browse thumbnails and switch, reorder, rename, duplicate or delete scenes.
+5. Write a direction. Click the scene name and select **New scene** to insert a scene after this one, optionally reusing its inspiration or layout. The same menu lets you browse thumbnails and switch, reorder, rename, duplicate or delete scenes.
 
 Open a card’s **…** menu to edit it or play attachments. The first image or video is the on-canvas visual for an imported asset. Audio-only and text-only assets have placeholder icons. Sample illustrations keep their built-in artwork. Playback support depends on the browser’s codecs.
 
@@ -101,10 +109,10 @@ Open a card’s **…** menu to edit it or play attachments. The first image or 
 
 Rush autosaves to IndexedDB in this browser profile. Opening another copy, switching browser profiles, using private browsing or clearing browsing data can make saved work unavailable. Wait for **Saved locally** before closing. If storage fails or another tab has saved changes, export a backup before reloading.
 
-**Export** offers five choices.
+**Export** offers these choices when the corresponding layers are available.
 
 - **Workspace backup** includes every project, the full library, configurations and attached media. This is the best option before moving or updating the app.
-- **Current project** includes that project's scenes, directions and referenced assets. Configurations placed on a scene have already expanded into individual layers.
+- **Current project** includes that project's scenes, directions, inspiration and referenced assets. Configurations placed on a scene have already expanded into individual layers.
 - **Scene video** records the current shot as 1280 × 720 WebM with attached audio.
 - **Project video** records all shots in order as one WebM. Video export runs in real time and uses the browser's encoder. Leave Rush visible until it finishes. Closing the progress window cancels the recording. Playback and encoding speed depend on your computer, and long projects need extra memory.
 - **Scene image** produces a 1920 × 1080 PNG of the editable layout. Video layers must be removed for still export. Audio and placeholders are omitted.

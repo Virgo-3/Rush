@@ -45,6 +45,42 @@ test("isolated project export omits unused assets and other projects",()=>{
   assert.ok(sub.assets.every(a => Rush.uses(sub,a.id).length));
   assert.ok(!sub.assets.some(a=>a.art==="guitar"));
 });
+test("an inspiration-only draft stays in the project without adding empty footage",()=>{
+  const state = Rush.demo(), p = state.projects[0];
+  const draft = Rush.scene("Next shot");
+  draft.inspiration = {assetId:state.assets[0].id};
+  p.scenes.splice(1,0,draft);
+  assert.deepEqual(Rush.timeline(p),[p.scenes[0],p.scenes[2]]);
+  assert.equal(Rush.projectOnly(state).projects[0].scenes[1],draft);
+  draft.layers = Rush.addAsset(state.assets,draft.layers,state.assets[0]);
+  assert.deepEqual(Rush.timeline(p),p.scenes);
+});
+test("independent inspiration survives project export with a fresh asset ID",async()=>{
+  const state = Rush.demo();
+  const [first,second] = state.projects[0].scenes;
+  const guitar = state.assets.find(a=>a.art==="guitar");
+  first.inspiration = {assetId:guitar.id};
+  second.inspiration = {text:"In the moonlight"};
+  assert.deepEqual(Rush.uses(state,guitar.id),[first]);
+  const {data} = await Rush.unpack(await Rush.archive(Rush.projectOnly(state)));
+  Rush.validate(data);
+  const [one,two] = data.projects[0].scenes;
+  assert.notEqual(one.inspiration.assetId,guitar.id);
+  assert.equal(one.inspiration.assetId,data.assets.find(a=>a.art==="guitar").id);
+  assert.deepEqual(two.inspiration,second.inspiration);
+  first.inspiration = null;
+  assert.equal(Rush.validate(state),state);
+  assert.ok(!Rush.projectOnly(state).assets.includes(guitar));
+});
+test("reject broken links, configurations and ambiguous inspiration in backups",()=>{
+  const state = Rush.demo(), s = state.projects[0].scenes[0];
+  const config = state.assets.find(a=>a.kind==="configuration");
+  for (const value of [{assetId:"missing"},{assetId:config.id},{text:" "},{text:"a".repeat(1001)},
+    {assetId:state.assets[0].id,text:"ambiguous"},{}]) {
+    s.inspiration = value;
+    assert.throws(()=>Rush.validate(state));
+  }
+});
 test("backup preserves binary media, Unicode and links without ID collisions",async()=>{
   const state = Rush.demo();
   const a = state.assets[0];

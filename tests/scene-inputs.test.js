@@ -8,58 +8,79 @@ const photo = {id:"photo",type:"image/png"};
 const clip = {id:"clip",type:"video/mp4"};
 const voice = {id:"voice",type:"audio/wav"};
 const hidden = {id:"hidden",type:"audio/mp3"};
-const resolve = l=>l.asset;
+const assets = {
+  silent:{id:"silent",files:[]},
+  actor:{id:"actor",files:[photo,voice,hidden]},
+  camera:{id:"camera",files:[clip,hidden]},
+  sound:{id:"sound",files:[voice]}
+};
+const resolve = l=>assets[l.assetId];
 
-test("an empty scene or text placeholder sends just Scene direction and output settings",async ()=>{
-  for (const layers of [[],[{asset:{files:[]}}]]) {
-    const {visual,files} = seedSceneInputs({layers},resolve);
-    assert.equal(visual,false);
+test("empty scenes, written ideas and placeholders need no media",async ()=>{
+  for (const layers of [[],[{assetId:"silent"}]]) {
+    const {concept,files} = seedSceneInputs({layers},resolve);
+    assert.equal(concept,undefined);
     assert.deepEqual(files,[]);
-    const plan = seedPlan("Fade up on a blue sky.",visual,[],[]);
+    const plan = seedPlan("Blue sky.",concept,[],[]);
     assert.equal(plan.mode,"text");
-    assert.deepEqual(await seedBody(plan,{},8,false),{prompt:"Fade up on a blue sky.",duration:8,audio:false});
+    assert.deepEqual(await seedBody(plan,8,false),{prompt:"Blue sky.",duration:8,audio:false});
   }
+  const s = {layers:[],inspiration:{text:"Rainy dusk."}};
+  const {concept,files} = seedSceneInputs(s,resolve);
+  const plan = seedPlan("Pan left.",concept,files,[]);
+  assert.equal(plan.mode,"text");
+  assert.match(plan.text,/Pan left\.\nScene inspiration: Rainy dusk\./);
 });
 
-test("artwork and composed photos send the stage as first frame without original files",()=>{
+test("each visual is separate and independent of staging and local motion",()=>{
   const {assets,projects} = Rush.demo();
   const first = projects[0].scenes[0];
-  const result = seedSceneInputs(first,l=>assets.find(a=>a.id===l.assetId));
-  assert.equal(result.visual,true);
-  assert.equal(result.files.length,0);
-  assert.equal(seedPlan(first.direction,true,[],[]).mode,"frame");
-  const placed = seedSceneInputs({layers:[{asset:{files:[photo]}}]},resolve);
-  assert.equal(placed.visual,true);
-  assert.deepEqual(placed.files,[{file:photo,active:false}]);
-});
-
-test("only active scene clips are selected, once per repeated asset, in layer order",()=>{
-  const actor = {assetId:"actor",asset:{files:[photo,voice,clip,hidden]}};
-  const camera = {assetId:"camera",asset:{files:[clip,photo]}};
-  const {visual,files} = seedSceneInputs({layers:[actor,camera,actor]},resolve);
-  assert.equal(visual,true);
-  assert.equal(files.length,6);
-  const chosen = files.filter(f=>f.active).map(f=>f.file);
-  assert.deepEqual(chosen,[voice,clip]);
-  const plan = seedPlan("Follow the actor.",visual,chosen,[]);
+  const get = ()=>seedSceneInputs(first,l=>assets.find(a=>a.id===l.assetId));
+  const result = get();
+  assert.deepEqual(result.files.map(f=>[f.art,f.inspiration,f.active]),
+    [["sunset",true,true],["camper",false,true],["fire",false,true]]);
+  first.layers[1].x = 80;
+  first.layers[1].motion = [];
+  first.camera = [];
+  first.layers.push({...first.layers[1],id:Rush.uid()});
+  assert.deepEqual(get(),result);
+  const plan = seedPlan(first.direction,result.concept,result.files,[]);
   assert.equal(plan.mode,"references");
-  assert.match(plan.text,/^Follow the actor\.\nUse @image1/);
-  assert.equal(seedPlan("Follow the actor.",visual,[],[]).mode,"frame");
+  assert.match(plan.text,/Use @image1 for atmosphere/);
+  assert.doesNotMatch(plan.text,/opening|composition/);
+  first.inspiration = null;
+  const disabled = get();
+  assert.ok(disabled.files.every(f=>!f.inspiration));
+  assert.equal(seedPlan(first.direction,null,disabled.files,[]).text,first.direction);
 });
 
-test("audio alone never creates a blank layout, hosted video can guide a shot",()=>{
-  const {visual,files} = seedSceneInputs({layers:[{asset:{files:[voice]}}]},resolve);
-  assert.equal(visual,false);
+test("only the inspiration visual and selected scene assets are available",()=>{
+  const source = {inspiration:{assetId:"camera"},layers:[{assetId:"actor"},{assetId:"actor"}]};
+  const {files} = seedSceneInputs(source,resolve);
+  assert.deepEqual(files.map(f=>[f.file.id,f.active]),[["clip",true],["photo",true],["voice",true],["hidden",false]]);
+  const selected = files.filter(f=>f.active);
+  assert.match(seedPlan("Pan.",null,selected,[]).text,/@image1/);
+  assert.match(seedPlan("Pan.",null,[{...files[0],full:true},...selected.slice(1)],[]).text,/@video1/);
+  assert.equal(seedPlan("Pan.",null,selected.slice(1),[]).text,"Pan.");
+  source.inspiration = {assetId:"actor"};
+  const same = seedSceneInputs(source,resolve).files;
+  assert.deepEqual(same.map(f=>f.file),[photo,voice,hidden]);
+  assert.deepEqual(same.filter(f=>f.active).map(f=>f.file),[photo,voice]);
+});
+
+test("audio alone and hosted videos are independent references",()=>{
+  const {files} = seedSceneInputs({layers:[{assetId:"sound"}]},resolve);
   assert.equal(files[0].active,true);
-  const plan = seedPlan("Dance.",visual,[voice],[]);
+  const plan = seedPlan("Dance.",undefined,files,[]);
   assert.equal(plan.mode,"references");
   assert.equal(plan.text,"Dance.");
-  assert.equal(seedPlan("Follow the road.",false,[],["https://example.org/road.mp4"]).mode,"references");
-  assert.throws(()=>seedPlan("Follow the road.",false,[],["file:///road.mp4"]));
+  assert.equal(seedPlan("Follow.",null,[],["https://example.org/road.mp4"]).mode,"references");
+  assert.throws(()=>seedPlan("Follow.",null,[],["file:///road.mp4"]));
 });
 
-test("reject missing or overlong directions before any submission",()=>{
-  assert.throws(()=>seedPlan("  ",true,[],[]));
-  assert.throws(()=>seedPlan("a".repeat(4001),false,[],[]));
-  assert.throws(()=>seedPlan("a".repeat(4000),true,[clip],[]));
+test("reject missing or overlong directions including inspiration",()=>{
+  assert.throws(()=>seedPlan("  ","Blue sky",[],[]));
+  assert.throws(()=>seedPlan("a".repeat(4001),undefined,[],[]));
+  assert.throws(()=>seedPlan("a".repeat(4000),"Blue sky",[],[]));
+  assert.throws(()=>seedPlan("a".repeat(4000),null,[{inspiration:true,kind:"image"}],[]));
 });

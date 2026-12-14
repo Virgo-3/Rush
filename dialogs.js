@@ -6,6 +6,7 @@ dialog.addEventListener("close", () => {
 });
 function show(title, body, submitText, onSave) {
   dismissSeedConfirmation();
+  $("#stage video")?.pause();
   releasePlayback();
   dialog.innerHTML = `<form>
     <div class="row"><h2 id="modal-title">${esc(title)}</h2><span class="spacer"></span>${tool("close","x","Close")}</div>
@@ -55,7 +56,9 @@ function showPreviews(list, scenes) {
       if (!isIntersecting || !target.isConnected) continue;
       const item = list[Number(target.closest("[data-index]").dataset.index)];
       const shot = scenes ? item : item.scenes.find(s => s.id === item.current);
-      target.innerHTML = layersHTML(shot.layers,false) || icon("clapper");
+      const guide = Rush.inspiration(shot,assetFor);
+      target.innerHTML = guide && !layoutMode ? inspirationHTML(guide,true) :
+        layersHTML(shot.layers,false) || icon("clapper");
       loadMedia(target);
       previews.unobserve(target);
     }
@@ -127,15 +130,91 @@ function manage(scenes) {
     changed();
   };
 }
+// Take a snapshot of the source choice. Renaming, editing or removing the
+// source scene later cannot break a chain of scenes or introduce cycles.
+function sceneSource(s) {
+  const guide = Rush.inspiration(s,assetFor);
+  if (guide) return {...guide};
+  const text = s.direction.trim();
+  if (text) return {text:text.slice(0,1000)};
+  const layer = s.layers.find(l=>Rush.hasVisual(assetFor(l)));
+  return layer ? {assetId:layer.assetId} : null;
+}
+function importInspiration(file) {
+  if (!file?.size || !Rush.mediaTypes.test(file.type) || file.type.startsWith("audio/"))
+    throw Error("Choose an image or video. Add audio through the library.");
+  const media = {id:Rush.uid(),name:file.name,type:file.type,size:file.size};
+  const asset = {id:Rush.uid(),name:file.name.replace(/\.[^.]+$/,"").trim() || "Inspiration",
+    kind:"environment",klass:"Inspiration",category:"",type:"",notes:"",files:[media]};
+  state.assets.unshift(asset);
+  scene().inspiration = {assetId:asset.id};
+  changed(undefined,new Map([[media.id,file]]));
+}
+function chooseInspiration() {
+  const s = scene(), guides = new Map();
+  const option = (key,label,guide) => {
+    guides.set(key,guide);
+    return `<option value="${esc(key)}">${esc(label)}</option>`;
+  };
+  const scenes = project().scenes.map((item,i)=>{
+    const guide = sceneSource(item);
+    return item!==s && guide ? option("scene-"+i,item.name,guide) : "";
+  }).join("");
+  const assets = state.assets.filter(Rush.hasVisual).map(a=>
+    option("asset-"+a.id,a.name,{assetId:a.id})).join("");
+  const current = s.inspiration;
+  show("Scene inspiration",`
+    <label>Source<select name="source">
+      <option value="upload">Upload an image or video</option>
+      <option value="idea">Write an idea</option>
+      <option value="auto">Use the selected environment</option>
+      <option value="none">None</option>
+      ${scenes?`<optgroup label="Scenes">${scenes}</optgroup>`:""}
+      ${assets?`<optgroup label="Library">${assets}</optgroup>`:""}
+    </select></label>
+    <label id="guide-upload" hidden>Image or video<input name="media" type="file" accept="image/*,video/*"></label>
+    <label id="guide-idea" hidden>Inspiration<textarea name="idea" rows="4" maxlength="1000"
+      placeholder="A quiet lakeside at dusk, warm light fading into mist…">${esc(current?.text || "")}</textarea></label>
+    <div id="guide-preview" hidden></div>
+    <small>Seedance uses this for mood and continuity. Describe the action in Scene direction.</small>`,
+    "Save",form=>{
+      const choice = form.get("source");
+      if (choice==="upload") return importInspiration(form.get("media"));
+      if (choice==="auto") delete s.inspiration;
+      else if (choice==="idea") {
+        const text = form.get("idea").trim();
+        if (!text) throw Error("Write an idea or choose another source.");
+        s.inspiration = {text};
+      } else s.inspiration = guides.get(choice) || null;
+      changed();
+    });
+  const source = $("dialog [name=source]"), preview = $("#guide-preview");
+  source.value = current?.assetId ? "asset-"+current.assetId : current?.text ? "idea" :
+    current===null ? "none" : Rush.inspiration(s,assetFor) ? "auto" : "upload";
+  source.onchange = ()=>{
+    $("#guide-upload").hidden = source.value!=="upload";
+    $("#guide-idea").hidden = source.value!=="idea";
+    const guide = source.value==="auto" ? Rush.inspiration({layers:s.layers},assetFor) : guides.get(source.value);
+    preview.hidden = !guide;
+    preview.innerHTML = guide?.text ? `<p>${esc(guide.text)}</p>` : guide ? inspirationHTML(guide) : "";
+    loadMedia(preview);
+  };
+  source.onchange();
+}
 function create(scenes) {
-  const name = scenes ? "Scene "+String(project().scenes.length+1).padStart(2,"0") : "Untitled project";
+  const name = scenes ? "Scene "+String(project().scenes.indexOf(scene())+2).padStart(2,"0") : "Untitled project";
   show(scenes?"New scene":"New project", field("Name","name",name,true)+
+    (scenes && sceneSource(scene())?`<label class="row"><input type="checkbox" name="inspire">Use this scene as inspiration</label>`:"")+
     (scenes?`<label class="row"><input type="checkbox" name="continue">Keep the current arrangement</label>`:""),
     scenes?"Create scene":"Create project",form=>{
       const title = form.get("name").trim();
       if (scenes) {
         const p = project();
         const next = Rush.scene(title,form.has("continue") ? Rush.copyLayers(scene().layers) : []);
+        if (form.has("inspire")) {
+          next.inspiration = sceneSource(scene());
+          layoutMode = false;
+        }
         if (form.has("continue")) {
           next.duration = Motion.duration(scene());
           next.camera = structuredClone(scene().camera || []);
@@ -202,7 +281,6 @@ function editAsset(existing, config = false) {
       item.files = a.files.filter((f,i)=>{
         if (!form.has("remove-"+i)) return true;
         drop.push(f.id);
-        release(f.id);
         return false;
       });
       for (const f of files) {
@@ -210,6 +288,9 @@ function editAsset(existing, config = false) {
         add.set(id, f);
         item.files.push({id, name:f.name, type:f.type, size:f.size});
       }
+      if (!Rush.hasVisual(item) && locks.some(s=>s.inspiration?.assetId===a.id))
+        throw Error("Choose another inspiration in the scenes using this asset before removing its last visual.");
+      drop.forEach(release);
       if (existing) Object.assign(a,item);
       else {
         state.assets.unshift(item);
@@ -275,16 +356,17 @@ async function still() {
   return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("Image export failed"))));
 }
 function exportDialog() {
+  const shots = Rush.timeline(project()), draft = Rush.inspirationOnly(scene());
   show("Export",`
     <label class="option"><input type="radio" name="mode" value="project" checked>
       <span>Current project · .rush<small>All scenes, directions and the assets they use.</small></span></label>
     <label class="option"><input type="radio" name="mode" value="full">
       <span>Workspace backup · .rush<small>All projects, library assets, configurations and media.</small></span></label>
-    <label class="option"><input type="radio" name="mode" value="scene-video">
+    <label class="option" ${draft?"hidden":""}><input type="radio" name="mode" value="scene-video">
       <span>Scene video · .webm<small>720p · ${timecode(Motion.duration(scene()))} · Includes clip audio.</small></span></label>
-    <label class="option"><input type="radio" name="mode" value="project-video">
-      <span>Project video · .webm<small>All scenes in order · ${timecode(project().scenes.reduce((t,s)=>t+Motion.duration(s),0))} · Records in real time.</small></span></label>
-    <label class="option"><input type="radio" name="mode" value="png">
+    <label class="option" ${shots.length?"":"hidden"}><input type="radio" name="mode" value="project-video">
+      <span>Project video · .webm<small>${shots.length===project().scenes.length?"All scenes in order":"Skips inspiration-only drafts"} · ${timecode(shots.reduce((t,s)=>t+Motion.duration(s),0))} · Records in real time.</small></span></label>
+    <label class="option" ${draft?"hidden":""}><input type="radio" name="mode" value="png">
       <span>Scene image · .png<small>1920 × 1080 still. Includes image layers only.</small></span></label>`,
     "Export",async form=>{
       const mode = form.get("mode");
@@ -334,7 +416,21 @@ async function boot() {
   };
   $("#projects").onclick = () => manage(false);
   $("#scenes").onclick = () => manage(true);
-  $("#play").onclick = () => playback();
+  $("#play").onclick = () => playback(Rush.inspirationOnly(scene()));
+  $("#layout").onclick = () => {
+    dismissSeedConfirmation();
+    layoutMode = !layoutMode;
+    render();
+  };
+  $("#inspire").onclick = chooseInspiration;
+  $("#frame").ondragover = e => e.preventDefault();
+  $("#frame").ondrop = e => {
+    e.preventDefault();
+    if (layoutMode || e.dataTransfer.files.length!==1)
+      return notify("Drop a single image or video in Inspiration view.");
+    try { importInspiration(e.dataTransfer.files[0]); }
+    catch (err) { notify(err.message); }
+  };
   $("#add-asset").onclick = () => editAsset();
   $("#config").onclick = () => editAsset(null,true);
   $("#filter").onclick = filterLibrary;

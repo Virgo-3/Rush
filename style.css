@@ -396,8 +396,8 @@ main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
 #play { gap: 8px; min-width: 40px; height: 38px; font-variant-numeric: tabular-nums; }
 #play .icon, #toggle-play .icon { fill: currentColor; width: 15px; height: 15px; }
 #toggle-play[aria-label=Pause] .icon { stroke-width: 4; }
-#config { gap: 9px; position: relative; padding-inline: 14px; }
-#config::after {
+#config, #layout { gap: 9px; position: relative; padding-inline: 14px; }
+#config::after, #layout::after {
   content: "";
   position: absolute;
   right: 0;
@@ -413,6 +413,31 @@ main { overflow-y: auto; margin: 0 -14px; padding: 0 14px; }
   overflow: hidden;
   background: radial-gradient(var(--line) 1px, transparent 1px) 0 0/19px 19px,var(--sheet);
 }
+#inspire {
+  position: absolute; top: 15px; left: 15px; color: #fff; gap: 9px;
+  background: #101e34a8; backdrop-filter: blur(17px);
+  box-shadow: inset 0 0 0 1px #ffffff32, 0 3px 8px #15203715;
+  min-height: 35px; padding-inline: 12px; font-size: 13px;
+}
+#inspire:hover { background: #101e34d9; color: white; }
+#inspire .icon { height: 16px; width: 16px; }
+#inspire .icon:last-child { width: 14px; }
+.inspiration, .concept {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 75% 0%,#4d647d,#18263a);
+}
+.inspiration :is(img,video) { width: 100%; height: 100%; object-fit: contain; }
+.concept { display: grid; place-items: center; padding: 66px 9% 32px; color: #f4f7fc; }
+.concept p {
+  max-height: 100%; overflow: auto; min-height: 0; margin: 0;
+  font-size: clamp(16px,2vw,32px); text-align: center; line-height: 1.44;
+  white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty;
+}
+.shot, #guide-preview { overflow: hidden; }
+#guide-preview { position: relative; border-radius: 10px; }
+#guide-preview:has(.inspiration) { aspect-ratio: 16/9; }
+#guide-preview p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#seed-advanced .clip-choice { margin-left: 23px; }
 .layer { position: absolute; padding: 0; min-height: 0; display: grid; place-items: center; border-radius: 0; }
 .layer.object { transform: translate(-50%,-50%); touch-action: none; cursor: grab; }
 .layer.object:active { cursor: grabbing; }
@@ -510,11 +535,10 @@ input { accent-color: var(--blue); }
 .chip-art { flex-shrink: 0; border-radius: 4px; width: 26px; height: 23px; }
 .chip-art img { object-fit: contain; }
 .chip-art:is(.sunset,.night) img { object-fit: cover; }
-#direct { min-height: 39px; min-width: 132px; }
+#direct { min-height: 39px; }
 #direct .icon { width: 17px; height: 17px; }
 .direction-actions { display: flex; gap: 9px; flex: none; margin-left: auto; }
-#seedance { min-height: 36px; font-size: 14px; padding: 0 13px; }
-#seedance.active { color: var(--blue); }
+#seedance { min-height: 39px; font-size: 14px; padding: 0 17px; }
 .seed-media { width: 100%; aspect-ratio: 16/9; border-radius: 10px; background: #172132; display: block; }
 #seed-confirm { border-top: 1px solid var(--line); padding-top: 9px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .seed-line { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
@@ -717,14 +741,14 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
 }
 @media (max-width: 1120px) {
   :root { --side: 290px; --page: 95vw; --gutter: 24px; --title: 30px; }
-  #config span { display: none; }
-  #config { padding-inline: 11px; }
+  #layout span { display: none; }
+  #config, #layout { padding-inline: 11px; }
   #cards { --label-height: 33px; --gap: 11px; }
   .asset-name { gap: 4px; padding-left: 5px; }
   .asset-name strong { font-size: 14px; }
   nav button { font-size: 13px; padding: 0 3px; }
   #composer { padding-inline: 13px; }
-  #direct { min-width: 128px; padding-inline: 12px; font-size: 14px; }
+  #direct { padding-inline: 12px; font-size: 14px; }
   .chip button { font-size: 13px; }
 }
 @media (max-width: 900px) {
@@ -776,7 +800,11 @@ dialog:has(.scope) { width: min(880px,95%,100dvh); }
   #scene-name { font-size: clamp(16px,4.5vw,25px); padding-inline: 2px; }
   #scenes .icon { width: 16px; }
   .scene-bar { gap: 5px; }
-  #library, #close-library, #config, #expand {
+  #inspire { left: 9px; top: 9px; min-height: 30px; padding-inline: 9px; font-size: 12px; gap: 6px; }
+  .concept { padding: 49px 6% 13px; }
+  #stage .empty { padding: 45px 15px 10px; }
+  #stage .empty .icon { display: none; }
+  #library, #close-library, #config, #layout, #expand {
     min-height: 35px;
     height: 35px;
     min-width: 35px;

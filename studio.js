@@ -43,6 +43,7 @@ function tool(action, symbol, label) {
 const kindNames = { object: "Object", configuration: "Configuration", environment: "Environment" };
 const kindIcons = { object: "box", configuration: "layers", environment: "environment" };
 let state, activeLayer, category = "object", filters = {}, timer;
+let layoutMode = false;
 const project = () => state.projects.find(p => p.id === state.current);
 const scene = () => project().scenes.find(s => s.id === project().current);
 const assetById = id => state.assets.find(a => a.id === id);
@@ -134,13 +135,23 @@ function loadMedia(container) {
     }).catch(() => notify("An attachment could not be loaded."));
   }
 }
-function visual(a) {
+function visual(a, controls = false) {
   if (a.art) return `<img alt="" src="${Artwork[a.art]}" draggable="false">`;
-  const file = a.files.find(f => !f.type.startsWith("audio/"));
+  const file = Rush.picture(a);
   if (!file) return icon(a.files.length ? "audio" : kindIcons[a.kind]);
   const source = `data-media="${esc(file.id)}"`;
   return file.type.startsWith("image/") ? `<img alt="" ${source} draggable="false">` :
-    `<video muted playsinline preload="metadata" ${source}></video>`;
+    `<video ${controls?"controls":"muted"} playsinline preload="metadata" ${source}></video>`;
+}
+function inspirationHTML(guide, preview = false) {
+  if (guide?.assetId) {
+    const asset = assetFor(guide);
+    return `<div class="inspiration" aria-label="${esc(asset.name)}">${visual(asset,!preview)}</div>`;
+  }
+  if (preview) return icon(guide?.text ? "pen" : "clapper");
+  if (guide?.text) return `<div class="concept"><p>${esc(guide.text)}</p></div>`;
+  return `<div class="empty">${icon("clapper")}<strong>Start your scene</strong>
+    <span>Drop an image or video here, or start with a direction.</span></div>`;
 }
 function layersHTML(layers, edit) {
   return layers.map(l => {
@@ -166,9 +177,10 @@ function library() {
   document.querySelectorAll("[data-kind]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === category));
   $("#cards").innerHTML = filtered.map(a => {
     const used = scene().layers.some(l => l.assetId === a.id);
+    const action = used && !layoutMode ? "Remove "+a.name+" from scene" : "Add "+a.name+" to scene";
     const caption = a.type || kindNames[a.kind];
     return `<article data-id="${a.id}">
-      <button class="card" title="${esc(caption)} · Add ${esc(a.name)} to scene" aria-label="Add ${esc(a.name)} to scene">
+      <button class="card" title="${esc(caption+" · "+action)}" aria-label="${esc(action)}" ${layoutMode?"":`aria-pressed="${used}"`}>
         <span class="thumb ${a.kind} ${a.art || ""} ${used?"used":""}">
           ${thumb(a)}
           ${used?`<span class="check">${icon("check")}</span>`:""}
@@ -186,7 +198,7 @@ function resetFilters() {
 }
 // The editor surround echoes the environment without changing the image or exports.
 function lightWorkspace() {
-  const image = $("#stage .environment img");
+  const image = $("#stage .environment img, #stage .inspiration img");
   const ambient = $("#ambient");
   const source = node => node?.dataset.media || node?.getAttribute("src");
   if (source(ambient.firstElementChild) === source(image)) return;
@@ -204,8 +216,21 @@ function render() {
   $("#scene-name").hidden = s.name === $("#number").textContent;
   $("#direction").value = s.direction;
   $("#config").disabled = !s.layers.length;
-  $("#runtime").textContent = "Play · "+Number(Motion.duration(s).toFixed(2))+"s";
-  $("#stage").innerHTML = layersHTML(s.layers,true) || `<div class="empty">${icon("clapper")}<strong>Start your scene</strong><span>Choose an asset from the library or write a direction below.</span></div>`;
+  $("#config").hidden = !layoutMode;
+  $("#layout").setAttribute("aria-pressed",String(layoutMode));
+  $("#layout").title = layoutMode ? "Return to inspiration" : "Edit local layout";
+  $("#layout").setAttribute("aria-label",$("#layout").title);
+  $("#layout").innerHTML = layoutMode ? icon("picture")+"<span>Inspiration</span>" : icon("layers")+"<span>Layout</span>";
+  $("#inspire").hidden = layoutMode;
+  const guide = Rush.inspiration(s,assetFor);
+  $("#inspire span").textContent = guide ? "Inspiration" : "Choose inspiration";
+  $("#inspire").title = guide?.assetId ? assetFor(guide).name+" · Change inspiration" : "Choose inspiration";
+  const draft = Rush.inspirationOnly(s);
+  $("#play").hidden = draft && !Rush.timeline(p).length;
+  $("#play").setAttribute("aria-label",draft ? "Play full project" : "Play local layout");
+  $("#runtime").textContent = draft ? "Play project" : "Play · "+Number(Motion.duration(s).toFixed(2))+"s";
+  $("#stage").innerHTML = layoutMode ? layersHTML(s.layers,true) ||
+    `<div class="empty">${icon("layers")}<strong>Local layout</strong><span>Choose an asset from the library.</span></div>` : inspirationHTML(guide);
   $("#chips").innerHTML = s.layers.map(l => {
     const a = assetFor(l);
     return `<div class="chip" data-id="${l.id}">
@@ -220,6 +245,7 @@ function render() {
   select(activeLayer);
 }
 function select(id) {
+  if (!layoutMode) id = undefined;
   activeLayer = id;
   const l = selected();
   document.querySelectorAll(".layer,.chip").forEach(node =>
@@ -242,7 +268,11 @@ function changed(id, additions, deletions) {
 }
 function addToScene(asset) {
   const s = scene();
-  s.layers = Rush.addAsset(state.assets,s.layers,asset);
+  if (!layoutMode && s.layers.some(l=>l.assetId===asset.id)) {
+    s.layers = s.layers.filter(l=>l.assetId!==asset.id);
+  } else {
+    s.layers = Rush.addAsset(state.assets,s.layers,asset);
+  }
   document.body.classList.remove("browsing");
   changed(asset.kind === "object" ? s.layers.at(-1).id : undefined);
   if (asset.kind === "configuration") notify("Configuration added as editable layers");
@@ -253,7 +283,7 @@ function action(key, id) {
   const i = list.findIndex(l => l.id === id);
   if (i < 0) return;
   const l = list[i];
-  if (key === "edit") return editAsset(assetFor(l));
+  if (key === "edit" || (key === "pick" && !layoutMode)) return editAsset(assetFor(l));
   if (key === "pick") return select(id === activeLayer ? undefined : id);
   if (key === "close") return select();
   if (key === "remove") {

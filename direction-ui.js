@@ -37,8 +37,9 @@ function applyDirection(proposal, asNew, direction) {
   const properties = {duration:proposal.duration,camera:proposal.camera,direction};
   let next;
   if (asNew) {
-    next = Rush.scene("Scene " + String(p.scenes.length+1).padStart(2,"0"),Rush.copyLayers(proposal.layers));
+    next = Rush.scene("Scene " + String(p.scenes.indexOf(s)+2).padStart(2,"0"),Rush.copyLayers(proposal.layers));
     Object.assign(next,properties);
+    if (s.inspiration !== undefined) next.inspiration = structuredClone(s.inspiration);
     p.scenes.splice(p.scenes.indexOf(s)+1,0,next);
     p.current = next.id;
   } else {
